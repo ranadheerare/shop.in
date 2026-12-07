@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 
 const SITE = 'https://ranadheerare.github.io/shop.in/'
+const ORIGIN = 'https://ranadheerare.github.io'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true })
 
@@ -71,6 +72,47 @@ const api = await page.evaluate(async () => {
     }),
   }
 })
+
+// Raw gateway checks from Node (no browser CORS enforcement).
+{
+  const html = await (await fetch(SITE)).text()
+  const assetPath = html.match(/\/shop\.in\/assets\/[^"]+\.js/)?.[0]
+  const js = await (await fetch(new URL(assetPath, SITE))).text()
+  const key = js.match(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/)?.[0]
+  const url = js.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
+  const show = (label, response, body) => {
+    const headers = Object.fromEntries([...response.headers].filter(([k]) => k.startsWith('access-control') || k === 'www-authenticate' || k === 'content-type'))
+    console.log(label, response.status, JSON.stringify(headers), (body || '').slice(0, 220))
+  }
+
+  console.log('\n=== gateway (node) ===')
+  const plain = await fetch(`${url}/functions/v1/owner-login`, { method: 'OPTIONS' })
+  show('OPTIONS no-headers:', plain, await plain.text())
+
+  const preflight = await fetch(`${url}/functions/v1/owner-login`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: ORIGIN,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type,apikey,authorization',
+    },
+  })
+  show('OPTIONS preflight:', preflight, await preflight.text())
+
+  const post = await fetch(`${url}/functions/v1/owner-login`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Origin: ORIGIN },
+    body: JSON.stringify({ username: 'no-such-user', pin: '123456' }),
+  })
+  show('POST apikey+auth:', post, await post.text())
+
+  const postNoAuth = await fetch(`${url}/functions/v1/owner-login`, {
+    method: 'POST',
+    headers: { apikey: key, 'Content-Type': 'application/json', Origin: ORIGIN },
+    body: JSON.stringify({ username: 'no-such-user', pin: '123456' }),
+  })
+  show('POST apikey only:', postNoAuth, await postNoAuth.text())
+}
 
 console.log('\n=== browser → supabase ===')
 console.log(JSON.stringify(api, null, 2))
