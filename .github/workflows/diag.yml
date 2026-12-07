@@ -5,58 +5,31 @@ on:
   workflow_dispatch:
 
 jobs:
-  check:
+  browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Fetch live site
-        run: |
-          set -x
-          curl -sS -o index.html -w "index: %{http_code} %{content_type} %{size_download}\n" https://ranadheerare.github.io/shop.in/
-          head -c 700 index.html
-          asset=$(grep -o '/shop.in/assets/[^"]*\.js' index.html | head -1)
-          css=$(grep -o '/shop.in/assets/[^"]*\.css' index.html | head -1)
-          echo "asset=$asset css=$css"
-          curl -sS -o asset.mjs -w "js: %{http_code} %{content_type} %{size_download}\n" "https://ranadheerare.github.io$asset"
-          curl -sS -o style.css -w "css: %{http_code} %{content_type} %{size_download}\n" "https://ranadheerare.github.io$css"
-          curl -sS -o 404.html -w "no-trailing-slash: %{http_code}\n" https://ranadheerare.github.io/shop.in
-          node --check asset.mjs && echo "SYNTAX_OK"
-          wc -c asset.mjs
+      - uses: actions/checkout@v4
 
-      - name: Run deployed bundle in jsdom
+      - name: Install Playwright
         run: |
-          mkdir -p /tmp/smoke && cd /tmp/smoke && npm init -y >/dev/null 2>&1 && npm i jsdom >/dev/null 2>&1
-          cp "$GITHUB_WORKSPACE/asset.mjs" /tmp/smoke/asset.mjs
-          cat > /tmp/smoke/run.mjs <<'SCRIPT'
-          import { JSDOM } from 'jsdom'
-          const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
-            url: 'https://ranadheerare.github.io/shop.in/',
-            pretendToBeVisual: true,
-          })
-          process.on('uncaughtException', (e) => { console.log('UNCAUGHT:', e && e.message); process.exit(1) })
-          process.on('unhandledRejection', (e) => { console.log('REJECTION:', e && e.message) })
-          const globals = {
-            window: dom.window, document: dom.window.document, navigator: dom.window.navigator,
-            localStorage: dom.window.localStorage, sessionStorage: dom.window.sessionStorage,
-            HTMLElement: dom.window.HTMLElement, HTMLAnchorElement: dom.window.HTMLAnchorElement,
-            HTMLButtonElement: dom.window.HTMLButtonElement, HTMLFormElement: dom.window.HTMLFormElement,
-            HTMLInputElement: dom.window.HTMLInputElement, Element: dom.window.Element, Node: dom.window.Node,
-            Event: dom.window.Event, CustomEvent: dom.window.CustomEvent, KeyboardEvent: dom.window.KeyboardEvent,
-            MouseEvent: dom.window.MouseEvent, DOMRect: dom.window.DOMRect,
-            MutationObserver: dom.window.MutationObserver,
-            ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
-            IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
-            getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-            requestAnimationFrame: (cb) => setTimeout(() => cb(Date.now()), 16),
-            cancelAnimationFrame: (id) => clearTimeout(id),
-            matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-          }
-          for (const [k, v] of Object.entries(globals)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true })
-          await import('/tmp/smoke/asset.mjs')
-          await new Promise((r) => setTimeout(r, 600))
-          const root = document.getElementById('root')
-          console.log('ROOT_LENGTH:', root ? root.innerHTML.length : -1)
-          console.log('TEXT:', (document.body.textContent || '').replace(/\s+/g, ' ').slice(0, 300))
-          process.exit(0)
-          SCRIPT
-          cd /tmp/smoke && node run.mjs
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null 2>&1
+          npm i playwright >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+          echo installed
+
+      - name: Probe live site
+        run: |
+          cd /tmp/pw
+          cp "$GITHUB_WORKSPACE/.github/probe.mjs" probe.mjs
+          node probe.mjs > probe.log 2>&1 || true
+          cat probe.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe
+          path: |
+            /tmp/pw/probe.log
+            /tmp/pw/*.png
+          if-no-files-found: warn
