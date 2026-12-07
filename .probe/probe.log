@@ -5,6 +5,29 @@ title: Shop.in — QR menu & WhatsApp orders
 root innerHTML length: 1159
 body text: 🛍️ Shop.in QR menus and WhatsApp orders for small shops. Shop owner login Username and 6-digit PIN → Super admin Invite shops, reset PINs → Customers scan a shop's QR code to order. No app, no login.
 
+=== browser → supabase ===
+{
+  "url": "https://mdcvdtusvczycyyqpmyp.supabase.co",
+  "shops": {
+    "status": 200,
+    "body": "[]"
+  },
+  "orders": {
+    "status": 401,
+    "body": "{\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT SELECT ON public.orders TO anon;\",\"message\":\"permission den"
+  },
+  "rpc": {
+    "status": 400,
+    "body": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"shop_not_found\"}"
+  },
+  "login": {
+    "networkError": "TypeError: Failed to fetch"
+  },
+  "adminFn": {
+    "networkError": "TypeError: Failed to fetch"
+  }
+}
+
 === admin ===
 status: undefined
 title: Shop.in — QR menu & WhatsApp orders
@@ -12,4 +35,11 @@ root innerHTML length: 1359
 body text: ← Back Super admin Email and password, not a PIN. Email Password Sign in
 
 === events ===
-(none)
+console.error: Failed to load resource: the server responded with a status of 401 ()
+console.error: Failed to load resource: the server responded with a status of 400 ()
+console.error: Access to fetch at 'https://mdcvdtusvczycyyqpmyp.supabase.co/functions/v1/owner-login' from origin 'https://ranadheerare.github.io' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: It does not have HTTP ok status.
+requestfailed: https://mdcvdtusvczycyyqpmyp.supabase.co/functions/v1/owner-login → net::ERR_FAILED
+console.error: Failed to load resource: net::ERR_FAILED
+console.error: Access to fetch at 'https://mdcvdtusvczycyyqpmyp.supabase.co/functions/v1/admin' from origin 'https://ranadheerare.github.io' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: It does not have HTTP ok status.
+requestfailed: https://mdcvdtusvczycyyqpmyp.supabase.co/functions/v1/admin → net::ERR_FAILED
+console.error: Failed to load resource: net::ERR_FAILED
