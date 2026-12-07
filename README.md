@@ -119,6 +119,10 @@ supabase functions deploy admin
 supabase secrets set PIN_HMAC_SECRET="$(openssl rand -hex 32)" --project-ref <ref>
 ```
 
+The functions import the client as `npm:@supabase/supabase-js@2`. Do not switch that to an
+`https://esm.sh/...` import: on this runtime such imports fail to boot and every request
+(including the CORS preflight) returns `503 BOOT_ERROR`, so no login works.
+
 Warning: changing `PIN_HMAC_SECRET` after shops exist invalidates every owner PIN. Reset the
 PINs afterwards, or keep the secret fixed.
 
@@ -159,9 +163,34 @@ https://ranadheerare.github.io/shop.in/ — deployed by the `Deploy to GitHub Pa
 (build and deploy jobs both green). Storefront links look like
 `https://ranadheerare.github.io/shop.in/#/shop/<slug>`.
 
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Page is blank but the tab title is right | The bundle never ran. Check whether it was built with an empty `VITE_SUPABASE_URL`: Vite bakes `''`, and `'' ?? fallback` does not fall back. | Fixed in `src/lib/config.ts`; the console showed `supabaseUrl is required` |
+| Any Edge Function returns `503 {"code":"BOOT_ERROR"}` | The runtime could not start the function, usually a non-`npm:` import | Use `npm:@supabase/supabase-js@2` |
+| "Wrong username or PIN" although the PIN is right | Username locked after 5 wrong attempts, or the shop is suspended | Wait 15 minutes, or use admin **Reset PIN**; reactivate a suspended shop |
+| Deploy job fails on a feature branch | GitHub Pages only deploys from the default branch | Merge to `main` |
+
 ## Verification checklist
 
-Security checks run against the live database:
+**End-to-end run against the deployed app** (headless Chromium → live site → Supabase →
+Edge Functions, with a throwaway account that was deleted afterwards):
+
+| Step | Result |
+| --- | --- |
+| Live URL renders | ✅ home, `#/admin`, and an unknown `#/shop/…` all mount |
+| Admin email + password login | ✅ `200`, session issued |
+| `admin` list_shops / invite_shop | ✅ `200`, shop created with a fresh slug |
+| Owner login with the issued PIN | ✅ `200` session; wrong PIN `401` with attempts left |
+| Owner adds an item | ✅ `201` |
+| Customer order with a forged ₹1 price | ✅ stored ₹55 × 2 = ₹110 from the database |
+| Owner sees the order | ✅ `#1003`, ₹110, status `new` |
+| Owner changes PIN | ✅ old PIN `401`, new PIN `200` |
+| Admin suspends the shop | ✅ `is_suspended: true` |
+| CORS from the GitHub Pages origin | ✅ preflight `200`, `access-control-allow-origin: *` |
+
+Database-level security checks:
 
 | Check | Result |
 | --- | --- |
