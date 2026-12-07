@@ -4,6 +4,9 @@ on:
     branches: [arena/8227ce21-shop-in]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -25,11 +28,16 @@ jobs:
           node probe.mjs > probe.log 2>&1 || true
           cat probe.log
 
-      - uses: actions/upload-artifact@v4
+      - name: Publish report into the branch
         if: always()
-        with:
-          name: probe
-          path: |
-            /tmp/pw/probe.log
-            /tmp/pw/*.png
-          if-no-files-found: warn
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p .probe
+          cp /tmp/pw/probe.log .probe/probe.log 2>/dev/null || true
+          cp /tmp/pw/home.png .probe/home.png 2>/dev/null || true
+          cp /tmp/pw/admin.png .probe/admin.png 2>/dev/null || true
+          git config user.name "diag"
+          git config user.email "diag@localhost"
+          git add -f .probe
+          git commit -m "chore: probe output [skip ci]" || true
+          git push origin HEAD:${{ github.ref_name }} || true
