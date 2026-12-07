@@ -25,8 +25,8 @@ jobs:
           npx playwright install --with-deps chromium >/dev/null 2>&1
       - name: Probe
         env:
-          TEST_EMAIL: ${{ inputs.email }}
-          TEST_PASSWORD: ${{ inputs.password }}
+          TEST_EMAIL: probe-admin@shop-in.test
+          TEST_PASSWORD: 'Probe!Pass-9f3a2c'
         run: |
           cd /tmp/pw
           cp "$GITHUB_WORKSPACE/.github/probe.mjs" probe.mjs
