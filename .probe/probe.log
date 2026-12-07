@@ -1,0 +1,15 @@
+
+=== home ===
+status: 200
+title: Shop.in — QR menu & WhatsApp orders
+root innerHTML length: 1159
+body text: 🛍️ Shop.in QR menus and WhatsApp orders for small shops. Shop owner login Username and 6-digit PIN → Super admin Invite shops, reset PINs → Customers scan a shop's QR code to order. No app, no login.
+
+=== admin ===
+status: undefined
+title: Shop.in — QR menu & WhatsApp orders
+root innerHTML length: 1359
+body text: ← Back Super admin Email and password, not a PIN. Email Password Sign in
+
+=== events ===
+(none)
