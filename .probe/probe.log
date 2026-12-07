@@ -13,7 +13,7 @@ closed shop: root 184 | 🔍 Shop not found. Please check the link or the QR cod
 {
   "shops": {
     "status": 200,
-    "body": "[{\"name\":\"Sri Laxmi Narasimha Mart\",\"slug\":\"sri-laxmi-narasimha-mart-3tbn\"}]"
+    "body": "[{\"name\":\"Sri Laxmi Narasimha Mart\",\"slug\":\"sri-laxmi-narasimha-mart-3tbn\"}, \n {\"name\":\"Probe Tiffin\",\"slug\":\"probe-tiff"
   },
   "orders": {
     "status": 401,
@@ -30,9 +30,15 @@ closed shop: root 184 | 🔍 Shop not found. Please check the link or the QR cod
 }
 
 === authenticated flows ===
-(no credentials provided, skipped)
+admin password login: 200 session ok
+list_shops: {"status":200,"body":"{\"shops\":[{\"id\":\"6b453be2-a98c-4da8-9be5-3a0505644a2d\",\"owner_user_id\":\"6d415395-4d9d-4207-8261-08dad4b302a5\",\"name\":\"Probe Tiffin\",\"slug\":\"probe-tiffin-78em\",\"whatsapp_number\":\"+919000000099\",\"address\":\"Probe street\",\"logo_url\":null,\"is_open\":true,\"delivery_enabled\":false,\"delivery_fee\":0,\"min_orde"}
+invite_shop: {"status":200,"body":"{\"shop\":{\"id\":\"17f4bccb-a920-461a-87dc-ebd3f5b4585d\",\"owner_user_id\":\"dcc514ca-446d-4415-9ef4-b6e1e734d41f\",\"name\":\"Probe Tiffin\",\"slug\":\"probe-tiffin-tzza\",\"whatsapp_number\":\"+919000000099\",\"address\":\"Probe street\",\"logo_url\":null,\"is_open\":true,\"delivery_enabled\":false,\"delivery_fee\":0,\"min_order\""}
+<anonymous_script>:1
+{"shop":{"id":"17f4bccb-a920-461a-87dc-ebd3f5b4585d","owner_user_id":"dcc514ca-446d-4415-9ef4-b6e1e734d41f","name":"Probe Tiffin","slug":"probe-tiffin-tzza","whatsapp_number":"+919000000099","address":"Probe street","logo_url":null,"is_open":true,"delivery_enabled":false,"delivery_fee":0,"min_order"
 
-=== events ===
-console.error: Failed to load resource: the server responded with a status of 401 ()
-console.error: Failed to load resource: the server responded with a status of 401 ()
-console.error: Failed to load resource: the server responded with a status of 403 ()
+SyntaxError: Expected ':' after property name in JSON at position 300 (line 1 column 301)
+    at JSON.parse (<anonymous>)
+    at file:///tmp/pw/probe.mjs:130:25
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.22.3
