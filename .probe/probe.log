@@ -1,4 +1,35 @@
-probe-a → 200 pong-no-import
-probe-b → 503 {"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}
-probe-c → 200 pong-npm-ok
-owner-login → 503 {"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}
+=== gateway (node) ===
+owner-login preflight: 200 | CORS * | ok
+owner-login wrong user: 401 | CORS * | {"error":"invalid_credentials"}
+owner-login bad pin format: 400 | CORS * | {"error":"invalid_username_or_pin"}
+admin as anon: 403 | CORS * | {"error":"not_admin"}
+
+=== pages ===
+home: root 1159 | 🛍️ Shop.in QR menus and WhatsApp orders for small shops. Shop owner login Username and 6-digit PIN → Super admin Invite shops, reset PINs → Customers scan a sh
+admin: root 1359 | ← Back Super admin Email and password, not a PIN. Email Password Sign in
+closed shop: root 184 | 🔍 Shop not found. Please check the link or the QR code.
+
+=== browser → supabase (real CORS) ===
+{
+  "shops": {
+    "status": 200,
+    "body": "[]"
+  },
+  "orders": {
+    "status": 401,
+    "body": "{\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT SELECT ON public.or"
+  },
+  "ownerLogin": {
+    "status": 401,
+    "body": "{\"error\":\"invalid_credentials\"}"
+  },
+  "adminFn": {
+    "status": 403,
+    "body": "{\"error\":\"not_admin\"}"
+  }
+}
+
+=== events ===
+console.error: Failed to load resource: the server responded with a status of 401 ()
+console.error: Failed to load resource: the server responded with a status of 401 ()
+console.error: Failed to load resource: the server responded with a status of 403 ()
