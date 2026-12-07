@@ -1,0 +1,380 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Button, EmptyState, Field, Input, Modal, Select, Spinner, Textarea } from '../../components/ui'
+import { errorMessage } from '../../lib/functions'
+import { uploadShopPhoto } from '../../lib/image'
+import { supabase } from '../../lib/supabase'
+import type { Item } from '../../lib/types'
+import { money } from '../../lib/whatsapp'
+import { useShop } from '../../owner/ShopContext'
+
+type Draft = {
+  id?: string
+  name: string
+  emoji: string
+  price: string
+  category: string
+  description: string
+  photo_url: string | null
+  is_available: boolean
+}
+
+const EMPTY_DRAFT: Draft = {
+  name: '',
+  emoji: '',
+  price: '',
+  category: 'General',
+  description: '',
+  photo_url: null,
+  is_available: true,
+}
+
+export default function ItemsPage() {
+  const { shop } = useShop()
+  const [items, setItems] = useState<Item[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [draft, setDraft] = useState<Draft | null>(null)
+
+  const load = useCallback(async () => {
+    if (!shop) return
+    const { data, error: loadError } = await supabase
+      .from('shop_items')
+      .select('*')
+      .eq('shop_id', shop.id)
+      .order('category')
+      .order('name')
+    if (loadError) setError(loadError.message)
+    setItems((data as Item[]) ?? [])
+    setLoading(false)
+  }, [shop])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const categories = useMemo(
+    () => Array.from(new Set(items.map((item) => item.category))).sort(),
+    [items],
+  )
+
+  async function toggleAvailability(item: Item) {
+    setItems((current) =>
+      current.map((entry) => (entry.id === item.id ? { ...entry, is_available: !entry.is_available } : entry)),
+    )
+    const { error: updateError } = await supabase
+      .from('shop_items')
+      .update({ is_available: !item.is_available })
+      .eq('id', item.id)
+    if (updateError) {
+      setError(updateError.message)
+      void load()
+    }
+  }
+
+  async function remove(item: Item) {
+    if (!window.confirm(`Delete "${item.name}"?`)) return
+    const { error: deleteError } = await supabase.from('shop_items').delete().eq('id', item.id)
+    if (deleteError) {
+      setError(deleteError.message)
+      return
+    }
+    setItems((current) => current.filter((entry) => entry.id !== item.id))
+  }
+
+  if (loading) return <Spinner label="Loading your menu…" />
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-semibold">Menu items</h1>
+          <p className="text-sm text-stone-600">{items.length} item{items.length === 1 ? '' : 's'}</p>
+        </div>
+        <Button onClick={() => setDraft({ ...EMPTY_DRAFT, category: categories[0] ?? 'General' })}>
+          + Add item
+        </Button>
+      </div>
+
+      {error && <Alert>{error}</Alert>}
+
+      {items.length === 0 ? (
+        <EmptyState emoji="🍽️" title="No items yet">
+          Add your first dish or product. Customers see these on your QR storefront.
+        </EmptyState>
+      ) : (
+        categories.map((category) => (
+          <section key={category} className="space-y-2">
+            <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">{category}</h2>
+            {items
+              .filter((item) => item.category === category)
+              .map((item) => (
+                <article
+                  key={item.id}
+                  className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm"
+                >
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100 text-2xl">
+                    {item.photo_url ? (
+                      <img src={item.photo_url} alt={item.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <span>{item.emoji || '🍽️'}</span>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-stone-900">{item.name}</p>
+                        <p className="text-sm text-stone-600">{money(item.price)}</p>
+                      </div>
+                      {!item.is_available && (
+                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600">
+                          Hidden
+                        </span>
+                      )}
+                    </div>
+                    {item.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-stone-500">{item.description}</p>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-700"
+                        onClick={() => setDraft(toDraft(item))}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-700"
+                        onClick={() => void toggleAvailability(item)}
+                      >
+                        {item.is_available ? 'Hide' : 'Show'}
+                      </button>
+                      <button
+                        className="rounded-lg px-2.5 py-1 text-xs font-semibold text-red-700"
+                        onClick={() => void remove(item)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+          </section>
+        ))
+      )}
+
+      {draft && shop && (
+        <ItemForm
+          key={draft.id ?? 'new'}
+          shopId={shop.id}
+          draft={draft}
+          categories={categories}
+          onClose={() => setDraft(null)}
+          onSaved={() => {
+            setDraft(null)
+            setError('')
+            void load()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function toDraft(item: Item): Draft {
+  return {
+    id: item.id,
+    name: item.name,
+    emoji: item.emoji ?? '',
+    price: String(item.price),
+    category: item.category,
+    description: item.description ?? '',
+    photo_url: item.photo_url,
+    is_available: item.is_available,
+  }
+}
+
+function ItemForm({
+  shopId,
+  draft,
+  categories,
+  onClose,
+  onSaved,
+}: {
+  shopId: string
+  draft: Draft
+  categories: string[]
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const [form, setForm] = useState<Draft>(draft)
+  const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
+
+  function update<K extends keyof Draft>(key: K, value: Draft[K]) {
+    setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  async function handlePhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setUploading(true)
+    setError('')
+    try {
+      const url = await uploadShopPhoto(shopId, file)
+      update('photo_url', url)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault()
+    setError('')
+
+    const price = Number(form.price)
+    if (!form.name.trim()) return setError('Give the item a name.')
+    if (!Number.isFinite(price) || price < 0) return setError('Enter a valid price.')
+
+    setBusy(true)
+    const payload = {
+      shop_id: shopId,
+      name: form.name.trim(),
+      emoji: form.emoji.trim() || null,
+      price,
+      category: form.category.trim() || 'General',
+      description: form.description.trim() || null,
+      photo_url: form.photo_url,
+      is_available: form.is_available,
+    }
+
+    const { error: saveError } = form.id
+      ? await supabase.from('shop_items').update(payload).eq('id', form.id)
+      : await supabase.from('shop_items').insert(payload)
+
+    setBusy(false)
+    if (saveError) {
+      setError(saveError.message)
+      return
+    }
+    onSaved()
+  }
+
+  return (
+    <Modal open title={form.id ? 'Edit item' : 'Add item'} onClose={onClose}>
+      <form onSubmit={save} className="space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100 text-2xl">
+            {form.photo_url ? (
+              <img src={form.photo_url} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span>{form.emoji || '🍽️'}</span>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" onClick={() => cameraInput.current?.click()} disabled={uploading}>
+                📷 Camera
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => galleryInput.current?.click()} disabled={uploading}>
+                🖼️ Gallery
+              </Button>
+              {form.photo_url && (
+                <Button type="button" variant="ghost" onClick={() => update('photo_url', null)}>
+                  Remove
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-stone-500">
+              {uploading ? 'Compressing and uploading…' : 'Photos are resized to 800px and saved as WebP.'}
+            </p>
+          </div>
+          <input
+            ref={cameraInput}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handlePhoto}
+          />
+          <input ref={galleryInput} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+        </div>
+
+        <Field label="Name">
+          <Input
+            value={form.name}
+            onChange={(event) => update('name', event.target.value)}
+            placeholder="Masala dosa"
+            required
+          />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Price (₹)">
+            <Input
+              value={form.price}
+              onChange={(event) => update('price', event.target.value)}
+              inputMode="decimal"
+              placeholder="60"
+              required
+            />
+          </Field>
+          <Field label="Emoji" hint="Shown when there is no photo">
+            <Input
+              value={form.emoji}
+              onChange={(event) => update('emoji', event.target.value.slice(0, 8))}
+              placeholder="🥞"
+            />
+          </Field>
+        </div>
+
+        <Field label="Category">
+          <Input
+            value={form.category}
+            onChange={(event) => update('category', event.target.value)}
+            list="item-categories"
+            placeholder="Breakfast"
+          />
+          <datalist id="item-categories">
+            {categories.map((category) => (
+              <option key={category} value={category} />
+            ))}
+          </datalist>
+        </Field>
+
+        <Field label="Short description">
+          <Textarea
+            value={form.description}
+            onChange={(event) => update('description', event.target.value.slice(0, 200))}
+            rows={2}
+            placeholder="Crisp dosa with potato filling and chutney"
+          />
+        </Field>
+
+        <Select
+          value={form.is_available ? 'yes' : 'no'}
+          onChange={(event) => update('is_available', event.target.value === 'yes')}
+        >
+          <option value="yes">Available on the storefront</option>
+          <option value="no">Hide from storefront</option>
+        </Select>
+
+        {error && <Alert>{error}</Alert>}
+
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" className="flex-1" disabled={busy || uploading}>
+            {busy ? 'Saving…' : 'Save item'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
