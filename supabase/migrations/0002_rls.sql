@@ -99,4 +99,7 @@ create policy order_items_owner_read on public.order_items
   using (shop_id = app.my_shop_id() and app.can_manage());
 
 -- Orders are only written by the create_order() RPC, which runs as definer.
-revoke insert, update, delete on public.orders, public.order_items from anon, authenticated;
+-- Careful: do NOT revoke UPDATE on public.orders here. Owners need the column-level
+-- UPDATE (status, updated_at) granted above; revoking the table privilege wipes it.
+revoke insert, delete on public.orders, public.order_items from anon, authenticated;
+revoke update on public.order_items from anon, authenticated;
