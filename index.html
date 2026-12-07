@@ -10,6 +10,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-error" hidden>
+      <div class="boot-error-card">
+        <p class="boot-error-title">The app could not start</p>
+        <p>Please check your connection and reload the page.</p>
+        <button onclick="location.reload()">Reload</button>
+      </div>
+    </div>
+    <script>
+      // Safety net: a failed module load would otherwise leave a blank screen.
+      setTimeout(function () {
+        var root = document.getElementById('root')
+        if (!root || root.children.length === 0) {
+          var box = document.getElementById('boot-error')
+          if (box) box.hidden = false
+        }
+      }, 6000)
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

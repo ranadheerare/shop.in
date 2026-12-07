@@ -153,6 +153,12 @@ One-time setup in GitHub:
 All host-specific values (`basePath`, `publicUrl`) are in `hosting.config.ts`. To move to a
 custom domain or another host, change them there and rebuild.
 
+## Live deployment
+
+https://ranadheerare.github.io/shop.in/ — deployed by the `Deploy to GitHub Pages` workflow
+(build and deploy jobs both green). Storefront links look like
+`https://ranadheerare.github.io/shop.in/#/shop/<slug>`.
+
 ## Verification checklist
 
 Security checks run against the live database:
