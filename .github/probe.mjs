@@ -112,10 +112,11 @@ if (process.env.TEST_EMAIL && process.env.TEST_PASSWORD) {
         headers: { apikey: anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json', Origin: ORIGIN },
         body: JSON.stringify(payload),
       })
-      return { status: response.status, body: (await response.text()).slice(0, 300) }
+      return { status: response.status, body: await response.text() }
     }
 
-    console.log('list_shops:', JSON.stringify(await callAdmin({ action: 'list_shops' })))
+    const listed = await callAdmin({ action: 'list_shops' })
+    console.log('list_shops:', listed.status, listed.body.slice(0, 180))
 
     const username = `probe${Date.now().toString().slice(-7)}`
     const invite = await callAdmin({
@@ -126,7 +127,7 @@ if (process.env.TEST_EMAIL && process.env.TEST_PASSWORD) {
       whatsapp_number: '+919000000099',
       address: 'Probe street',
     })
-    console.log('invite_shop:', JSON.stringify(invite))
+    console.log('invite_shop:', invite.status, invite.body.slice(0, 200))
     const shopId = JSON.parse(invite.body)?.shop?.id
     const shopSlug = JSON.parse(invite.body)?.shop?.slug
 
