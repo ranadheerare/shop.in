@@ -5,6 +5,12 @@ title: Shop.in — QR menu & WhatsApp orders
 root innerHTML length: 1159
 body text: 🛍️ Shop.in QR menus and WhatsApp orders for small shops. Shop owner login Username and 6-digit PIN → Super admin Invite shops, reset PINs → Customers scan a shop's QR code to order. No app, no login.
 
+=== gateway (node) ===
+OPTIONS no-headers: 503 {"access-control-allow-headers":"authorization, x-client-info, apikey","access-control-allow-origin":"*","access-control-expose-headers":"sb-error-code","content-type":"application/json"} {"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}
+OPTIONS preflight: 503 {"access-control-allow-headers":"authorization, x-client-info, apikey","access-control-allow-origin":"*","access-control-expose-headers":"sb-error-code","content-type":"application/json"} {"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}
+POST apikey+auth: 503 {"access-control-allow-headers":"authorization, x-client-info, apikey","access-control-allow-origin":"*","access-control-expose-headers":"sb-error-code","content-type":"application/json"} {"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}
+POST apikey only: 503 {"access-control-allow-headers":"authorization, x-client-info, apikey","access-control-allow-origin":"*","access-control-expose-headers":"sb-error-code","content-type":"application/json"} {"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}
+
 === browser → supabase ===
 {
   "url": "https://mdcvdtusvczycyyqpmyp.supabase.co",
