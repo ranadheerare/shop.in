@@ -171,6 +171,7 @@ https://ranadheerare.github.io/shop.in/ — deployed by the `Deploy to GitHub Pa
 | Any Edge Function returns `503 {"code":"BOOT_ERROR"}` | The runtime could not start the function, usually a non-`npm:` import | Use `npm:@supabase/supabase-js@2` |
 | "Wrong username or PIN" although the PIN is right | Username locked after 5 wrong attempts, or the shop is suspended | Wait 15 minutes, or use admin **Reset PIN**; reactivate a suspended shop |
 | Deploy job fails on a feature branch | GitHub Pages only deploys from the default branch | Merge to `main` |
+| `permission denied for table orders` when accepting an order | A table-level `revoke update on orders` also removes the column-level grant owners need | Grant `update (status, updated_at)` back — see migration `0005` |
 
 ## Verification checklist
 
@@ -186,6 +187,7 @@ Edge Functions, with a throwaway account that was deleted afterwards):
 | Owner adds an item | ✅ `201` |
 | Customer order with a forged ₹1 price | ✅ stored ₹55 × 2 = ₹110 from the database |
 | Owner sees the order | ✅ `#1003`, ₹110, status `new` |
+| Owner moves the order to Accepted | ✅ `update (status)` granted; `update (total)` still denied |
 | Owner changes PIN | ✅ old PIN `401`, new PIN `200` |
 | Admin suspends the shop | ✅ `is_suspended: true` |
 | CORS from the GitHub Pages origin | ✅ preflight `200`, `access-control-allow-origin: *` |
