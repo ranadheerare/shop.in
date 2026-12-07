@@ -13,7 +13,7 @@ closed shop: root 184 | 🔍 Shop not found. Please check the link or the QR cod
 {
   "shops": {
     "status": 200,
-    "body": "[]"
+    "body": "[{\"name\":\"Sri Laxmi Narasimha Mart\",\"slug\":\"sri-laxmi-narasimha-mart-3tbn\"}]"
   },
   "orders": {
     "status": 401,
@@ -28,6 +28,9 @@ closed shop: root 184 | 🔍 Shop not found. Please check the link or the QR cod
     "body": "{\"error\":\"not_admin\"}"
   }
 }
+
+=== authenticated flows ===
+(no credentials provided, skipped)
 
 === events ===
 console.error: Failed to load resource: the server responded with a status of 401 ()
