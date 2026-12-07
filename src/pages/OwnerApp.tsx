@@ -1,0 +1,107 @@
+import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { Badge, Spinner } from '../components/ui'
+import { useSession } from '../lib/auth'
+import { supabase } from '../lib/supabase'
+import { ShopProvider, useShop } from '../owner/ShopContext'
+import ItemsPage from './owner/ItemsPage'
+import OrdersPage from './owner/OrdersPage'
+import SettingsPage from './owner/SettingsPage'
+import QrPage from './owner/QrPage'
+
+const TABS = [
+  { to: '/app/items', label: 'Items', emoji: '🍽️' },
+  { to: '/app/orders', label: 'Orders', emoji: '🧾' },
+  { to: '/app/settings', label: 'Settings', emoji: '⚙️' },
+  { to: '/app/qr', label: 'QR', emoji: '🔳' },
+]
+
+export default function OwnerApp() {
+  const { session, loading } = useSession()
+
+  if (loading) return <Spinner label="Checking your session…" />
+  if (!session) return <Navigate to="/login" replace />
+
+  return (
+    <ShopProvider userId={session.user.id}>
+      <OwnerShell />
+    </ShopProvider>
+  )
+}
+
+function OwnerShell() {
+  const { shop, loading } = useShop()
+
+  if (loading) return <Spinner label="Loading your shop…" />
+
+  if (!shop) {
+    return (
+      <main className="mx-auto max-w-md px-5 py-16 text-center">
+        <p className="text-3xl">🤔</p>
+        <h1 className="mt-2 text-lg font-semibold">No shop linked to this login</h1>
+        <p className="mt-1 text-sm text-stone-600">Please contact the administrator.</p>
+        <button className="mt-6 text-sm font-semibold text-teal-800" onClick={() => supabase.auth.signOut()}>
+          Sign out
+        </button>
+      </main>
+    )
+  }
+
+  if (shop.is_suspended) {
+    return (
+      <main className="mx-auto max-w-md px-5 py-16 text-center">
+        <p className="text-3xl">⏸️</p>
+        <h1 className="mt-2 text-lg font-semibold">This shop is suspended</h1>
+        <p className="mt-1 text-sm text-stone-600">
+          Your storefront is not taking orders. Please contact the administrator to reactivate it.
+        </p>
+        <button className="mt-6 text-sm font-semibold text-teal-800" onClick={() => supabase.auth.signOut()}>
+          Sign out
+        </button>
+      </main>
+    )
+  }
+
+  return (
+    <div className="min-h-dvh pb-20">
+      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-base font-semibold text-stone-900">{shop.name}</p>
+            <p className="text-xs text-stone-500">Owner console</p>
+          </div>
+          {shop.is_open ? <Badge tone="green">Open</Badge> : <Badge tone="amber">Closed</Badge>}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-2xl px-4 py-4">
+        <Routes>
+          <Route index element={<Navigate to="items" replace />} />
+          <Route path="items" element={<ItemsPage />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="qr" element={<QrPage />} />
+          <Route path="*" element={<Navigate to="items" replace />} />
+        </Routes>
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex max-w-2xl">
+          {TABS.map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              className={({ isActive }) =>
+                `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-medium ${
+                  isActive ? 'text-teal-800' : 'text-stone-500'
+                }`
+              }
+            >
+              <span className="text-xl">{tab.emoji}</span>
+              {tab.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </div>
+  )
+}
