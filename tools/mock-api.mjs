@@ -13,10 +13,10 @@ const PHOTO_B =
 export const SHOP = {
   id: '30a59788-4aef-471b-a434-1fdaf394eb94',
   owner_user_id: OWNER_UID,
-  name: 'Sri Laxmi Narasimha Market',
+  name: 'Demo Corner Store',
   slug: 'demo-shop',
-  whatsapp_number: '+918332896885',
-  address: 'Main Road, Bheemgal, Nizamabad',
+  whatsapp_number: '+919000000001',
+  address: '12 Example Street, Test Town',
   logo_url: null,
   is_open: true,
   delivery_enabled: true,
@@ -39,7 +39,7 @@ const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOStr
 
 const ORDERS = [
   {
-    id: 'o1', order_number: 1009, shop_id: SHOP.id, customer_name: 'Ravi Kumar', customer_phone: '+919876543210',
+    id: 'o1', order_number: 1009, shop_id: SHOP.id, customer_name: 'Test Buyer One', customer_phone: '+919000000002',
     fulfillment: 'pickup', address: null, note: null, payment_method: 'cash_at_pickup',
     subtotal: 170, delivery_fee: 0, total: 170, status: 'new', created_at: minutesAgo(4),
     order_items: [
@@ -48,13 +48,13 @@ const ORDERS = [
     ],
   },
   {
-    id: 'o2', order_number: 1008, shop_id: SHOP.id, customer_name: 'Lakshmi Devi', customer_phone: '+919812345678',
-    fulfillment: 'delivery', address: 'House 4-2, Bheemgal', note: 'Less spicy', payment_method: 'cash_on_delivery',
+    id: 'o2', order_number: 1008, shop_id: SHOP.id, customer_name: 'Test Buyer Two', customer_phone: '+919000000003',
+    fulfillment: 'delivery', address: '5 Sample Road, Test Town', note: 'Less spicy', payment_method: 'cash_on_delivery',
     subtotal: 320, delivery_fee: 20, total: 340, status: 'accepted', created_at: minutesAgo(22),
     order_items: [{ id: 'oi3', order_id: 'o2', name: 'Sona Masoori Rice 5 kg', emoji: '🌾', unit_price: 320, quantity: 1, line_total: 320 }],
   },
   {
-    id: 'o3', order_number: 1007, shop_id: SHOP.id, customer_name: 'Imran', customer_phone: '+919700000000',
+    id: 'o3', order_number: 1007, shop_id: SHOP.id, customer_name: 'Test Buyer Three', customer_phone: '+919000000004',
     fulfillment: 'pickup', address: null, note: null, payment_method: 'cash_at_pickup',
     subtotal: 90, delivery_fee: 0, total: 90, status: 'completed', created_at: minutesAgo(95),
     order_items: [{ id: 'oi4', order_id: 'o3', name: 'Dosa Batter 500 g', emoji: '🥣', unit_price: 45, quantity: 2, line_total: 90 }],
@@ -74,7 +74,7 @@ const SESSION = {
   user: {
     id: OWNER_UID,
     aud: 'authenticated',
-    email: 'owner@owners.shopin.app',
+    email: 'owner@example.com',
     app_metadata: {},
     user_metadata: {},
     created_at: '2026-12-01T04:00:00Z',
@@ -86,6 +86,8 @@ export const state = {
   orders: structuredClone(ORDERS),
   shop: { ...SHOP },
   calls: [],
+  /** Set to slow down an order status save so the UI's saving state is visible. */
+  patchDelayMs: 0,
 }
 
 export function resetState() {
@@ -93,6 +95,7 @@ export function resetState() {
   state.orders = structuredClone(ORDERS)
   state.shop = { ...SHOP }
   state.calls = []
+  state.patchDelayMs = 0
 }
 
 const cors = {
@@ -183,6 +186,7 @@ export async function mockApi(route) {
 
   if (path === '/rest/v1/orders') {
     if (method === 'PATCH') {
+      if (state.patchDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, state.patchDelayMs))
       const id = url.searchParams.get('id')?.replace('eq.', '')
       const target = state.orders.find((order) => order.id === id)
       if (target) Object.assign(target, body ?? {})

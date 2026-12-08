@@ -31,10 +31,12 @@ export function ToastHost({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
+      {/* Top of the screen: out of the way of the buttons at the bottom of a
+          page (the cart bar, Place order, the bottom nav). */}
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2 px-4"
       >
         {toasts.map((toast) => (
           <div

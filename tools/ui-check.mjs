@@ -1,7 +1,7 @@
 // UI check with a fully mocked backend: no request ever reaches the live
 // Supabase project, so nothing can be created or changed there.
 //
-//   node tools/ui-check.mjs --base http://localhost:5173 --out .ui/after
+//   node tools/ui-check.mjs --base http://localhost:5173 --out ui-out/after
 //
 // Screenshots land in <out>/ and a plain-text report in <out>/report.txt.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -15,8 +15,7 @@ const argOf = (name, fallback) => {
 }
 
 const BASE = argOf('base', 'http://localhost:5173')
-const OUT = argOf('out', '.ui/run')
-const OWNER_UID = '31bb0014-b8e8-426a-984e-a8dfc5acd76d'
+const OUT = argOf('out', 'ui-out/run')
 
 mkdirSync(OUT, { recursive: true })
 const lines = []
@@ -47,6 +46,28 @@ async function newPage(browser, options = {}) {
 
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` })
 
+/** Label of the selected order tab, without its count. */
+const activeTabLabel = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('button[aria-pressed="true"]')
+    return el ? el.textContent.replace(/\d+/g, '').trim() : ''
+  })
+
+/** Do any tappable things sit under the toast? */
+const toastOverlaps = (page) =>
+  page.evaluate(() => {
+    const toast = document.querySelector('[role=status] > div')
+    if (!toast) return ['no toast on screen']
+    const box = toast.getBoundingClientRect()
+    return [...document.querySelectorAll('button:not([disabled]), a[href]')]
+      .filter((el) => !el.closest('[role=status]'))
+      .filter((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top
+      })
+      .map((el) => el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24))
+  })
+
 let browser
 try {
   browser = await chromium.launch()
@@ -57,7 +78,7 @@ try {
     await page.goto(`${BASE}/#/shop/demo-shop`, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('text=Sona Masoori Rice 5 kg', { timeout: 30_000 })
 
-    check('menu: shop name in header', (await page.locator('h1', { hasText: 'Sri Laxmi' }).count()) > 0)
+    check('menu: shop name in header', (await page.locator('h1', { hasText: 'Demo Corner' }).count()) > 0)
     check('menu: WhatsApp button', (await page.locator('text=Message shop on WhatsApp').count()) > 0)
     check('menu: delivery fee shown', (await page.locator('text=Delivery ₹20').count()) > 0)
     check('menu: minimum order shown', (await page.locator('text=Min ₹100').count()) > 0)
@@ -73,6 +94,8 @@ try {
         return { background: style.backgroundColor, opacity: style.opacity }
       })
     say(`INFO  active chip style: ${JSON.stringify(chipStyle)}`)
+    const chipBox = await page.locator('button', { hasText: 'Breakfast' }).first().boundingBox()
+    check('menu: category buttons are 44px tall', (chipBox?.height ?? 0) >= 44, `${Math.round(chipBox?.height ?? 0)}px`)
     check('menu: photo grid for all-photo category', (await page.locator('img[alt="Sona Masoori Rice 5 kg"]').count()) > 0)
     check('menu: sold-out item hidden', (await page.locator('text=Bru Coffee 50 g').count()) === 0)
     await shot(page, 'menu')
@@ -109,21 +132,27 @@ try {
     check('cart bar: total shown', (await page.locator('text=2 items · ₹460').count()) > 0)
     await shot(page, 'menu-cart-bar')
 
+    check('menu: no "added" toasts', (await page.locator('[role=status] div').count()) === 0)
+
     // ---------------- cart → checkout ----------------
+    await page.evaluate(() => window.scrollTo(0, 900))
+    await page.waitForTimeout(200)
     await page.locator('button', { hasText: 'View cart' }).click()
     await page.waitForSelector('text=Your order')
-    await page.fill('input[autocomplete=name]', 'Ravi Kumar')
-    await page.fill('input[inputmode=tel]', '9876543210')
+    await page.waitForTimeout(300)
+    check('checkout: opens at the top', (await page.evaluate(() => window.scrollY)) === 0)
+    await page.fill('input[autocomplete=name]', 'Test Buyer')
+    await page.fill('input[inputmode=tel]', '9000000002')
     await page.locator('button', { hasText: 'Pickup' }).click()
     await page.waitForTimeout(300)
-    await page.waitForTimeout(2800) // let the "added" toasts expire
     await shot(page, 'checkout')
 
     await page.locator('button', { hasText: 'Place order' }).click()
     await page.waitForSelector('text=Order placed', { timeout: 15_000 })
+    check('confirmation: opens at the top', (await page.evaluate(() => window.scrollY)) === 0)
     check('confirmation: order number', (await page.locator('text=#1010').count()) > 0)
     const waHref = await page.locator('a', { hasText: 'Send on WhatsApp' }).getAttribute('href')
-    check('confirmation: WhatsApp link', Boolean(waHref?.startsWith('https://wa.me/918332896885')), waHref?.slice(0, 48))
+    check('confirmation: WhatsApp link', Boolean(waHref?.startsWith('https://wa.me/919000000001')), waHref?.slice(0, 48))
     await shot(page, 'confirmation')
 
     // details remembered for next time
@@ -131,7 +160,7 @@ try {
     await page.locator('button[aria-label="Add Dosa Batter 500 g"]').first().click().catch(() => {})
     await page.waitForTimeout(300)
     const stored = await page.evaluate(() => window.localStorage.getItem('shopin.customer'))
-    check('checkout: details remembered', Boolean(stored?.includes('9876543210')))
+    check('checkout: details remembered', Boolean(stored?.includes('9000000002')))
     await context.close()
   }
 
@@ -166,10 +195,36 @@ try {
     check('owner: relative time', (await page.locator('text=Ordered 4 min ago').count()) > 0)
     await shot(page, 'owner-orders')
 
-    // accept → preparing
-    await page.locator('button', { hasText: 'Accept order' }).first().click()
-    await page.waitForTimeout(600)
+    // accept → preparing, with a tap-happy owner
+    const tabBefore = await activeTabLabel(page)
+    state.patchDelayMs = 500
+    const patchesBefore = state.calls.filter((call) => call.startsWith('PATCH /rest/v1/orders')).length
+    await page
+      .locator('article', { hasText: '#1009' })
+      .locator('button', { hasText: 'Accept order' })
+      .dblclick()
+      .catch(() => {})
+    await page.waitForTimeout(250)
+    check('owner: action button is disabled while saving', (await page.locator('button[aria-busy=true]').count()) === 1)
+    await page.waitForTimeout(1400)
+    state.patchDelayMs = 0
+
+    const accepted = state.orders.find((order) => order.id === 'o1')?.status
+    check('owner: double tap leaves the order accepted', accepted === 'accepted', `status=${accepted}`)
+    check(
+      'owner: one update per order',
+      state.calls.filter((call) => call.startsWith('PATCH /rest/v1/orders')).length === patchesBefore + 1,
+    )
     check('owner: accept moves order', (await page.locator('text=Accept order').count()) === 0)
+    const tabAfter = await activeTabLabel(page)
+    check('owner: tab stays where it was', tabAfter === tabBefore, `"${tabBefore}" → "${tabAfter}"`)
+
+    // the same order is now in Preparing, not in New — and New stays selected
+    await page.locator('button', { hasText: 'Preparing' }).first().click()
+    await page.waitForTimeout(400)
+    check('owner: accepted order listed under Preparing', (await page.locator('article', { hasText: '#1009' }).count()) === 1)
+    await page.locator('button', { hasText: 'New' }).first().click()
+    await page.waitForTimeout(300)
 
     // open/closed switch
     const openSwitch = page.locator('header button[role=switch]').first()
@@ -199,6 +254,8 @@ try {
     await page.locator('button', { hasText: 'Save item' }).click()
     await page.waitForTimeout(700)
     check('items: add saves', state.items.length === itemsBefore + 1)
+    const covered = await toastOverlaps(page)
+    check('toast: covers nothing tappable', Array.isArray(covered) && covered.length === 0, JSON.stringify(covered))
 
     await page.waitForTimeout(2800) // let the "Added" toast expire
     await page.locator('a', { hasText: 'Settings' }).click()

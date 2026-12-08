@@ -5,14 +5,18 @@ PASS  menu: minimum order shown
 PASS  menu: search always visible
 PASS  menu: category tabs
 INFO  active chip style: {"background":"rgb(15, 118, 110)","opacity":"1"}
+PASS  menu: category buttons are 44px tall — 44px
 PASS  menu: photo grid for all-photo category
 PASS  menu: sold-out item hidden
 PASS  menu: five+ items reachable — 5 articles
 PASS  menu: compact rows on one screen — 5
 PASS  cart bar: below minimum message
 PASS  cart bar: total shown
+PASS  menu: no "added" toasts
+PASS  checkout: opens at the top
+PASS  confirmation: opens at the top
 PASS  confirmation: order number
-PASS  confirmation: WhatsApp link — https://wa.me/918332896885?text=*Order%20%231010
+PASS  confirmation: WhatsApp link — https://wa.me/919000000001?text=*Order%20%231010
 PASS  checkout: details remembered
 PASS  closed shop: notice
 PASS  closed shop: add disabled
@@ -21,13 +25,19 @@ PASS  login: PIN is masked
 PASS  owner: lands on Orders
 PASS  owner: order tabs
 PASS  owner: relative time
+PASS  owner: action button is disabled while saving
+PASS  owner: double tap leaves the order accepted — status=accepted
+PASS  owner: one update per order
 PASS  owner: accept moves order
+PASS  owner: tab stays where it was — "New" → "New"
+PASS  owner: accepted order listed under Preparing
 PASS  owner: open switch saves — shop.is_open=false
 PASS  owner: open switch reverts
 PASS  items: stock toggle saves
 PASS  items: add saves
+PASS  toast: covers nothing tappable — []
 PASS  items: delete from edit screen
 PASS  home: no super admin card
 PASS  admin route still resolves
 
-ALL CHECKS PASSED (30 passed)
+ALL CHECKS PASSED (40 passed)

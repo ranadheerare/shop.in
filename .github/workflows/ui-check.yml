@@ -4,7 +4,7 @@ on:
     branches: [arena/8227ce21-shop-in]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   ui:
     runs-on: ubuntu-latest

@@ -36,24 +36,38 @@ function inTab(order: Order, tab: Tab): boolean {
   return order.status === tab
 }
 
+/** The first tab that has something in it — what the owner sees on arrival. */
+function firstTabWithOrders(orders: Order[]): Tab {
+  return TABS.find((entry) => orders.some((order) => inTab(order, entry.key)))?.key ?? 'new'
+}
+
 export default function OrdersPage() {
   const { shop } = useShop()
   const { orders, loading, error, setStatus: applyStatus } = useOrders()
-  const [tabOverride, setTabOverride] = useState<Tab | null>(null)
+  const [tab, setTab] = useState<Tab | null>(null)
+  const [savingId, setSavingId] = useState<string | null>(null)
   const now = useNow()
 
-  // Open on the first tab that has something in it, until the owner picks one.
-  const defaultTab = TABS.find((entry) => orders.some((order) => inTab(order, entry.key)))?.key ?? 'new'
-  const tab = tabOverride ?? defaultTab
+  // Pick the opening tab exactly once, as soon as the first load lands. Keeping
+  // it in state is what stops a status change from jumping the owner to another
+  // tab while they are still looking at this one.
+  if (tab === null && !loading) setTab(firstTabWithOrders(orders))
+  const activeTab = tab ?? 'new'
 
-  function setStatus(order: Order, status: OrderStatus) {
+  async function setStatus(order: Order, status: OrderStatus) {
+    if (savingId) return
     if (
       status === 'cancelled' &&
       !window.confirm(`Cancel order #${order.order_number}? The customer will not be told automatically.`)
     ) {
       return
     }
-    void applyStatus(order, status)
+    setSavingId(order.id)
+    try {
+      await applyStatus(order, status)
+    } finally {
+      setSavingId(null)
+    }
   }
 
   const counts = useMemo(() => {
@@ -73,7 +87,7 @@ export default function OrdersPage() {
   )
   const todaySales = todayOrders.reduce((sum, order) => sum + Number(order.total), 0)
 
-  const visible = orders.filter((order) => inTab(order, tab))
+  const visible = orders.filter((order) => inTab(order, activeTab))
 
   return (
     <div className="space-y-4">
@@ -100,11 +114,11 @@ export default function OrdersPage() {
         <div className="flex min-w-max gap-1 rounded-xl border border-stone-300 bg-white p-0.5 text-xs font-semibold">
           {TABS.map((entry) => {
             const count = counts[entry.key]
-            const active = tab === entry.key
+            const active = activeTab === entry.key
             return (
               <button
                 key={entry.key}
-                onClick={() => setTabOverride(entry.key)}
+                onClick={() => setTab(entry.key)}
                 aria-pressed={active}
                 className={`flex min-h-11 items-center gap-1.5 rounded-lg px-3 ${
                   active ? 'bg-brand-700 text-white' : 'text-stone-600'
@@ -132,10 +146,12 @@ export default function OrdersPage() {
         <OrdersSkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
-          emoji={tab === 'history' ? '📜' : '🧾'}
-          title={tab === 'new' ? 'No new orders' : tab === 'history' ? 'Nothing finished yet' : 'Nothing here'}
+          emoji={activeTab === 'history' ? '📜' : '🧾'}
+          title={
+            activeTab === 'new' ? 'No new orders' : activeTab === 'history' ? 'Nothing finished yet' : 'Nothing here'
+          }
         >
-          {tab === 'new'
+          {activeTab === 'new'
             ? 'New orders appear here with a chime, and the phone can stay on the counter.'
             : 'Orders move here as you accept and finish them.'}
         </EmptyState>
@@ -146,6 +162,7 @@ export default function OrdersPage() {
             order={order}
             now={now}
             onStatus={setStatus}
+            saving={savingId === order.id}
             shopName={shop?.name ?? ''}
           />
         ))
@@ -168,11 +185,13 @@ function OrderCard({
   order,
   now,
   onStatus,
+  saving,
   shopName,
 }: {
   order: Order
   now: number
   onStatus: (order: Order, status: OrderStatus) => void
+  saving: boolean
   shopName: string
 }) {
   const style = STATUS_STYLE[order.status]
@@ -223,8 +242,13 @@ function OrderCard({
       </div>
 
       {!finished && next && (
-        <Button className="mt-3 w-full" onClick={() => onStatus(order, next.status)}>
-          {next.label}
+        <Button
+          className="mt-3 w-full"
+          onClick={() => onStatus(order, next.status)}
+          disabled={saving}
+          aria-busy={saving}
+        >
+          {saving ? 'Saving…' : next.label}
         </Button>
       )}
 
@@ -246,7 +270,8 @@ function OrderCard({
         {!finished && (
           <button
             onClick={() => onStatus(order, 'cancelled')}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-stone-200 text-sm font-semibold text-red-700 active:bg-red-50"
+            disabled={saving}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-stone-200 text-sm font-semibold text-red-700 active:bg-red-50 disabled:opacity-50"
           >
             <X size={15} aria-hidden /> Cancel
           </button>
