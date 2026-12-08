@@ -33,8 +33,18 @@ const NEXT_ACTIONS: Record<OrderStatus, { status: OrderStatus; label: string }[]
 export default function OrdersPage() {
   const { shop } = useShop()
   // Polled once, above the tabs, so a new order chimes even from another tab.
-  const { orders, loading, error, setStatus } = useOrders()
+  const { orders, loading, error, setStatus: applyStatus } = useOrders()
   const [showAll, setShowAll] = useState(false)
+
+  function setStatus(order: Order, status: OrderStatus) {
+    if (
+      status === 'cancelled' &&
+      !window.confirm(`Cancel order #${order.order_number}? The customer will not be told automatically.`)
+    ) {
+      return
+    }
+    void applyStatus(order, status)
+  }
 
   if (loading) return <Spinner label="Loading orders…" />
 
