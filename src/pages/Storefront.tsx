@@ -8,7 +8,6 @@ import { clearCustomer, loadCustomer, saveCustomer } from '../lib/customer'
 import { errorMessage } from '../lib/functions'
 import { supabase } from '../lib/supabase'
 import type { Item, PlacedOrder, Shop } from '../lib/types'
-import { useToast } from '../lib/toast'
 import { money, orderMessage, waLink } from '../lib/whatsapp'
 
 type ShopPublic = Pick<
@@ -50,7 +49,6 @@ export default function Storefront() {
   const [placed, setPlaced] = useState<{ order: PlacedOrder; customer: Customer } | null>(null)
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('')
-  const toast = useToast()
 
   useEffect(() => {
     let alive = true
@@ -104,16 +102,14 @@ export default function Storefront() {
       const existing = cart.find((line) => line.item_id === item.id)
       if (existing) {
         updateCart(cart.map((line) => (line.item_id === item.id ? { ...line, quantity: line.quantity + 1 } : line)))
-        toast.show(`${item.name} ×${existing.quantity + 1}`)
       } else {
         updateCart([
           ...cart,
           { item_id: item.id, name: item.name, emoji: item.emoji, price: item.price, quantity: 1 },
         ])
-        toast.show(`${item.name} added`)
       }
     },
-    [cart, toast, updateCart],
+    [cart, updateCart],
   )
 
   function setQuantity(itemId: string, quantity: number) {
@@ -149,6 +145,11 @@ export default function Storefront() {
     }
     return [...map.entries()]
   }, [filtered])
+
+  // Opening the checkout or the confirmation starts at the top of the page.
+  useEffect(() => {
+    if (view === 'cart' || placed) window.scrollTo({ top: 0 })
+  }, [view, placed])
 
   // Highlight the category currently under the sticky toolbar while scrolling.
   useEffect(() => {
@@ -313,7 +314,7 @@ export default function Storefront() {
                           if (needle) setQuery('')
                           jumpTo(category)
                         }}
-                        className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                        className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-xs font-semibold transition ${
                           active
                             ? 'bg-brand-700 text-white'
                             : 'border border-stone-300 bg-white text-stone-700 active:bg-stone-100'
