@@ -1,0 +1,11 @@
+storefront search box shown (14 items): YES
+category chips: ["Beverages","Breakfast","Household","Staples"]
+search "dosa" → dosa:1 rice:0
+search "soap" (item is sold out) → no-results state: YES
+after Show everything → rice visible again: YES
+description match "fresh" → dosa batter: 1
+owner search box shown: YES
+owner rows before filter: 14
+owner search "soap" → rows: 1
+sold-out filter → rows: 2, switches: ["Sold out","Sold out"]
+after Clear → rows: 14
