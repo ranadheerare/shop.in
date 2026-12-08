@@ -46,6 +46,19 @@ export function ownerToCustomerMessage(order: Order, shop: Pick<Shop, 'name'>): 
   return `Hi ${order.customer_name}, ${statusLine}\n\nOrder #${order.order_number} — ${shop.name}\nTotal ${money(order.total)}\n${order.fulfillment === 'delivery' ? 'Home delivery' : 'Pickup'}`
 }
 
+/** Message a shop owner shares so customers can open the menu. */
+export function shareMenuMessage(shop: Pick<Shop, 'name' | 'slug' | 'address'>): string {
+  const lines = [`*${shop.name}*`, 'Browse our menu and place your order 👇', storefrontUrl(shop.slug)]
+  if (shop.address) lines.push('', shop.address)
+  lines.push('', 'Pay cash on delivery or at pick-up.')
+  return lines.join('\n')
+}
+
+/** Opens WhatsApp with the menu message ready to send to any contact or group. */
+export function shareMenuLink(shop: Pick<Shop, 'name' | 'slug' | 'address'>): string {
+  return `https://wa.me/?text=${encodeURIComponent(shareMenuMessage(shop))}`
+}
+
 /** The prefilled invite an admin sends to a new shop owner. */
 export function inviteMessage(input: {
   shopName: string
