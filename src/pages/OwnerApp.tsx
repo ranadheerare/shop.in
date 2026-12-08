@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { Badge, Spinner } from '../components/ui'
 import { useSession } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import type { Shop } from '../lib/types'
+import { useWakeLock } from '../lib/wakeLock'
 import { OrdersProvider, useOrders } from '../owner/OrdersContext'
 import { ShopProvider, useShop } from '../owner/ShopContext'
 import ItemsPage from './owner/ItemsPage'
@@ -72,6 +74,15 @@ function OwnerShell() {
 
 function OwnerLayout({ shop }: { shop: Shop }) {
   const { newCount } = useOrders()
+  const wakeLock = useWakeLock()
+  const [hintDismissed, setHintDismissed] = useState(
+    () => window.sessionStorage.getItem('shopin:wake-hint') === 'dismissed',
+  )
+
+  function dismissHint() {
+    window.sessionStorage.setItem('shopin:wake-hint', 'dismissed')
+    setHintDismissed(true)
+  }
 
   return (
     <div className="min-h-dvh pb-20">
@@ -84,6 +95,23 @@ function OwnerLayout({ shop }: { shop: Shop }) {
           {shop.is_open ? <Badge tone="green">Open</Badge> : <Badge tone="amber">Closed</Badge>}
         </div>
       </header>
+
+      {(wakeLock === 'unavailable' || wakeLock === 'denied') && !hintDismissed && (
+        <div className="mx-auto max-w-2xl px-4 pt-3">
+          <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <span aria-hidden>🔔</span>
+            <p className="flex-1">
+              {wakeLock === 'denied'
+                ? 'This browser blocked keeping the screen awake. '
+                : 'This phone cannot stay awake by itself. '}
+              Keep this screen open and on charge to hear the new-order chime — a locked screen stops it.
+            </p>
+            <button className="font-semibold underline" onClick={dismissHint}>
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-2xl px-4 py-4">
         <Routes>
