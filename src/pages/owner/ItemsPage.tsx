@@ -1,9 +1,11 @@
+import { Camera, ImagePlus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, EmptyState, Field, Input, Modal, Select, Spinner, Textarea } from '../../components/ui'
+import { Alert, Button, EmptyState, Field, Input, Modal, Select, Textarea } from '../../components/ui'
 import { errorMessage } from '../../lib/functions'
 import { uploadShopPhoto } from '../../lib/image'
 import { supabase } from '../../lib/supabase'
 import type { Item } from '../../lib/types'
+import { useToast } from '../../lib/toast'
 import { money } from '../../lib/whatsapp'
 import { useShop } from '../../owner/ShopContext'
 
@@ -36,6 +38,7 @@ export default function ItemsPage() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [query, setQuery] = useState('')
   const [soldOutOnly, setSoldOutOnly] = useState(false)
+  const toast = useToast()
 
   const load = useCallback(async () => {
     if (!shop) return
@@ -96,7 +99,7 @@ export default function ItemsPage() {
     }
   }
 
-  if (loading) return <Spinner label="Loading your menu…" />
+  if (loading) return <ItemsSkeleton />
 
   return (
     <div className="space-y-4">
@@ -223,13 +226,36 @@ export default function ItemsPage() {
           draft={draft}
           categories={categories}
           onClose={() => setDraft(null)}
-          onSaved={() => {
+          onSaved={(message) => {
             setDraft(null)
             setError('')
+            toast.show(message)
             void load()
           }}
         />
       )}
+    </div>
+  )
+}
+
+function ItemsSkeleton() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="h-5 w-28 animate-pulse rounded bg-stone-200" />
+        <div className="h-11 w-28 animate-pulse rounded-xl bg-stone-200" />
+      </div>
+      <div className="h-11 w-full animate-pulse rounded-xl bg-stone-100" />
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div key={index} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3">
+          <div className="h-16 w-16 animate-pulse rounded-xl bg-stone-100" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-32 animate-pulse rounded bg-stone-200" />
+            <div className="h-3 w-14 animate-pulse rounded bg-stone-100" />
+          </div>
+          <div className="h-11 w-14 animate-pulse rounded-xl bg-stone-100" />
+        </div>
+      ))}
     </div>
   )
 }
@@ -299,7 +325,7 @@ function ItemForm({
   draft: Draft
   categories: string[]
   onClose: () => void
-  onSaved: () => void
+  onSaved: (message: string) => void
 }) {
   const [form, setForm] = useState<Draft>(draft)
   const [busy, setBusy] = useState(false)
@@ -358,7 +384,7 @@ function ItemForm({
       setError(saveError.message)
       return
     }
-    onSaved()
+    onSaved(form.id ? 'Item saved' : 'Item added')
   }
 
   async function deleteItem() {
@@ -372,7 +398,7 @@ function ItemForm({
       setError(deleteError.message)
       return
     }
-    onSaved()
+    onSaved('Item deleted')
   }
 
   return (
@@ -389,10 +415,10 @@ function ItemForm({
           <div className="space-y-1.5">
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" onClick={() => cameraInput.current?.click()} disabled={uploading}>
-                📷 Camera
+                <Camera size={16} aria-hidden /> Camera
               </Button>
               <Button type="button" variant="secondary" onClick={() => galleryInput.current?.click()} disabled={uploading}>
-                🖼️ Gallery
+                <ImagePlus size={16} aria-hidden /> Gallery
               </Button>
               {form.photo_url && (
                 <Button type="button" variant="ghost" onClick={() => update('photo_url', null)}>

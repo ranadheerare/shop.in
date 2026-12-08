@@ -5,6 +5,7 @@ import { storefrontUrl } from '../../lib/config'
 import { callFn, errorMessage } from '../../lib/functions'
 import { uploadShopPhoto } from '../../lib/image'
 import { supabase } from '../../lib/supabase'
+import { useToast } from '../../lib/toast'
 import { useShop } from '../../owner/ShopContext'
 
 export default function SettingsPage() {
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [pinOpen, setPinOpen] = useState(false)
+  const toast = useToast()
 
   if (!shop) return null
 
@@ -69,6 +71,7 @@ export default function SettingsPage() {
     }
     await refresh()
     setNotice('Settings saved.')
+    toast.show('Settings saved')
   }
 
   async function uploadLogo(event: React.ChangeEvent<HTMLInputElement>) {
