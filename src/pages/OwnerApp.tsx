@@ -1,22 +1,23 @@
+import { ClipboardList, QrCode, Settings, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
-import { Badge, Spinner } from '../components/ui'
+import { OpenSwitch } from '../components/OpenSwitch'
+import { Spinner } from '../components/ui'
 import { useSession } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import type { Shop } from '../lib/types'
 import { useWakeLock } from '../lib/wakeLock'
 import { OrdersProvider, useOrders } from '../owner/OrdersContext'
 import { ShopProvider, useShop } from '../owner/ShopContext'
 import ItemsPage from './owner/ItemsPage'
 import OrdersPage from './owner/OrdersPage'
-import SettingsPage from './owner/SettingsPage'
 import QrPage from './owner/QrPage'
+import SettingsPage from './owner/SettingsPage'
 
 const TABS = [
-  { to: '/app/items', label: 'Items', emoji: '🍽️' },
-  { to: '/app/orders', label: 'Orders', emoji: '🧾' },
-  { to: '/app/settings', label: 'Settings', emoji: '⚙️' },
-  { to: '/app/qr', label: 'QR', emoji: '🔳' },
+  { to: '/app/orders', label: 'Orders', Icon: ClipboardList },
+  { to: '/app/items', label: 'Items', Icon: UtensilsCrossed },
+  { to: '/app/settings', label: 'Settings', Icon: Settings },
+  { to: '/app/qr', label: 'QR', Icon: QrCode },
 ]
 
 export default function OwnerApp() {
@@ -43,7 +44,7 @@ function OwnerShell() {
         <p className="text-3xl">🤔</p>
         <h1 className="mt-2 text-lg font-semibold">No shop linked to this login</h1>
         <p className="mt-1 text-sm text-stone-600">Please contact the administrator.</p>
-        <button className="mt-6 text-sm font-semibold text-teal-800" onClick={() => supabase.auth.signOut()}>
+        <button className="mt-6 text-sm font-semibold text-brand-800" onClick={() => supabase.auth.signOut()}>
           Sign out
         </button>
       </main>
@@ -58,7 +59,7 @@ function OwnerShell() {
         <p className="mt-1 text-sm text-stone-600">
           Your storefront is not taking orders. Please contact the administrator to reactivate it.
         </p>
-        <button className="mt-6 text-sm font-semibold text-teal-800" onClick={() => supabase.auth.signOut()}>
+        <button className="mt-6 text-sm font-semibold text-brand-800" onClick={() => supabase.auth.signOut()}>
           Sign out
         </button>
       </main>
@@ -67,12 +68,12 @@ function OwnerShell() {
 
   return (
     <OrdersProvider shopId={shop.id} shopName={shop.name}>
-      <OwnerLayout shop={shop} />
+      <OwnerLayout />
     </OrdersProvider>
   )
 }
 
-function OwnerLayout({ shop }: { shop: Shop }) {
+function OwnerLayout() {
   const { newCount } = useOrders()
   const wakeLock = useWakeLock()
   const [hintDismissed, setHintDismissed] = useState(
@@ -87,12 +88,9 @@ function OwnerLayout({ shop }: { shop: Shop }) {
   return (
     <div className="min-h-dvh pb-20">
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-stone-900">{shop.name}</p>
-            <p className="text-xs text-stone-500">Owner console</p>
-          </div>
-          {shop.is_open ? <Badge tone="green">Open</Badge> : <Badge tone="amber">Closed</Badge>}
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
+          <ShopTitle />
+          <OpenSwitch />
         </div>
       </header>
 
@@ -115,12 +113,12 @@ function OwnerLayout({ shop }: { shop: Shop }) {
 
       <main className="mx-auto max-w-2xl px-4 py-4">
         <Routes>
-          <Route index element={<Navigate to="items" replace />} />
-          <Route path="items" element={<ItemsPage />} />
+          <Route index element={<Navigate to="orders" replace />} />
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="items" element={<ItemsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="qr" element={<QrPage />} />
-          <Route path="*" element={<Navigate to="items" replace />} />
+          <Route path="*" element={<Navigate to="orders" replace />} />
         </Routes>
       </main>
 
@@ -131,24 +129,38 @@ function OwnerLayout({ shop }: { shop: Shop }) {
               key={tab.to}
               to={tab.to}
               className={({ isActive }) =>
-                `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-medium ${
-                  isActive ? 'text-teal-800' : 'text-stone-500'
+                `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium ${
+                  isActive ? 'text-brand-800' : 'text-stone-500'
                 }`
               }
             >
-              <span className="relative text-xl">
-                {tab.emoji}
-                {tab.to === '/app/orders' && newCount > 0 && (
-                  <span className="absolute -right-3 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[10px] font-bold leading-5 text-white">
-                    {newCount}
+              {({ isActive }) => (
+                <>
+                  <span className="relative">
+                    <tab.Icon size={22} strokeWidth={isActive ? 2.4 : 1.9} aria-hidden />
+                    {tab.to === '/app/orders' && newCount > 0 && (
+                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[10px] font-bold leading-5 text-white">
+                        {newCount}
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              {tab.label}
+                  {tab.label}
+                </>
+              )}
             </NavLink>
           ))}
         </div>
       </nav>
+    </div>
+  )
+}
+
+function ShopTitle() {
+  const { shop } = useShop()
+  return (
+    <div className="min-w-0">
+      <p className="truncate text-base font-semibold text-stone-900">{shop?.name}</p>
+      <p className="text-xs text-stone-500">Owner console</p>
     </div>
   )
 }

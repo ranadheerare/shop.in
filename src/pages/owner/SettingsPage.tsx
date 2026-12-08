@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { OpenSwitch } from '../../components/OpenSwitch'
 import { Alert, Button, Field, Input, Modal, Textarea, Toggle } from '../../components/ui'
 import { storefrontUrl } from '../../lib/config'
 import { callFn, errorMessage } from '../../lib/functions'
 import { uploadShopPhoto } from '../../lib/image'
 import { supabase } from '../../lib/supabase'
+import { useToast } from '../../lib/toast'
 import { useShop } from '../../owner/ShopContext'
 
 export default function SettingsPage() {
@@ -13,7 +15,6 @@ export default function SettingsPage() {
     whatsapp_number: shop?.whatsapp_number ?? '',
     address: shop?.address ?? '',
     logo_url: shop?.logo_url ?? '',
-    is_open: shop?.is_open ?? true,
     delivery_enabled: shop?.delivery_enabled ?? false,
     delivery_fee: String(shop?.delivery_fee ?? 0),
     min_order: String(shop?.min_order ?? 0),
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [pinOpen, setPinOpen] = useState(false)
+  const toast = useToast()
 
   if (!shop) return null
 
@@ -56,7 +58,6 @@ export default function SettingsPage() {
         whatsapp_number: number,
         address: form.address.trim() || null,
         logo_url: form.logo_url || null,
-        is_open: form.is_open,
         delivery_enabled: form.delivery_enabled,
         delivery_fee: deliveryFee,
         min_order: minOrder,
@@ -70,6 +71,7 @@ export default function SettingsPage() {
     }
     await refresh()
     setNotice('Settings saved.')
+    toast.show('Settings saved')
   }
 
   async function uploadLogo(event: React.ChangeEvent<HTMLInputElement>) {
@@ -148,7 +150,7 @@ export default function SettingsPage() {
           />
         </Field>
 
-        <Toggle label="Shop is open" checked={form.is_open} onChange={(next) => set('is_open', next)} />
+        <OpenSwitch variant="panel" />
         <Toggle
           label="Home delivery"
           checked={form.delivery_enabled}

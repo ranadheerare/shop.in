@@ -1,3 +1,4 @@
+import { Copy, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import { QrPanel } from '../../components/QrPanel'
 import { Alert, Button } from '../../components/ui'
@@ -39,11 +40,17 @@ export default function QrPage() {
         rel="noreferrer"
         className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-base font-semibold text-white"
       >
-        💬 Share menu on WhatsApp
+        <MessageCircle size={18} aria-hidden /> Share menu on WhatsApp
       </a>
 
       <Button variant="secondary" className="w-full" onClick={copy}>
-        {copied ? '✅ Link copied' : '🔗 Copy storefront link'}
+        {copied ? (
+          'Link copied'
+        ) : (
+          <>
+            <Copy size={16} aria-hidden /> Copy storefront link
+          </>
+        )}
       </Button>
 
       <p className="px-1 text-center text-xs text-stone-500">

@@ -1,73 +1,85 @@
-import { useState } from 'react'
-import { Alert, Badge, Button, EmptyState, Spinner } from '../../components/ui'
+import { MessageCircle, Phone, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Alert, Badge, Button, EmptyState } from '../../components/ui'
+import { useNow } from '../../lib/clock'
 import type { Order, OrderStatus } from '../../lib/types'
 import { money, ownerToCustomerMessage, waLink } from '../../lib/whatsapp'
 import { useOrders } from '../../owner/OrdersContext'
 import { useShop } from '../../owner/ShopContext'
 
+type Tab = 'new' | 'accepted' | 'ready' | 'history'
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'new', label: 'New' },
+  { key: 'accepted', label: 'Preparing' },
+  { key: 'ready', label: 'Ready' },
+  { key: 'history', label: 'History' },
+]
+
 const STATUS_STYLE: Record<OrderStatus, { label: string; tone: 'blue' | 'amber' | 'green' | 'neutral' | 'red' }> = {
   new: { label: 'New', tone: 'blue' },
-  accepted: { label: 'Accepted', tone: 'amber' },
+  accepted: { label: 'Preparing', tone: 'amber' },
   ready: { label: 'Ready', tone: 'green' },
   completed: { label: 'Completed', tone: 'neutral' },
   cancelled: { label: 'Cancelled', tone: 'red' },
 }
 
-const NEXT_ACTIONS: Record<OrderStatus, { status: OrderStatus; label: string }[]> = {
-  new: [
-    { status: 'accepted', label: 'Accept' },
-    { status: 'cancelled', label: 'Cancel' },
-  ],
-  accepted: [
-    { status: 'ready', label: 'Mark ready' },
-    { status: 'cancelled', label: 'Cancel' },
-  ],
-  ready: [
-    { status: 'completed', label: 'Complete' },
-    { status: 'cancelled', label: 'Cancel' },
-  ],
-  completed: [],
-  cancelled: [],
+/** The single next step for an order — shown as the card's primary button. */
+const NEXT_STEP: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>> = {
+  new: { status: 'accepted', label: 'Accept order' },
+  accepted: { status: 'ready', label: 'Mark ready' },
+  ready: { status: 'completed', label: 'Complete order' },
+}
+
+function inTab(order: Order, tab: Tab): boolean {
+  if (tab === 'history') return order.status === 'completed' || order.status === 'cancelled'
+  return order.status === tab
 }
 
 export default function OrdersPage() {
   const { shop } = useShop()
-  // Polled once, above the tabs, so a new order chimes even from another tab.
-  const { orders, loading, error, setStatus } = useOrders()
-  const [showAll, setShowAll] = useState(false)
+  const { orders, loading, error, setStatus: applyStatus } = useOrders()
+  const [tabOverride, setTabOverride] = useState<Tab | null>(null)
+  const now = useNow()
 
-  if (loading) return <Spinner label="Loading orders…" />
+  // Open on the first tab that has something in it, until the owner picks one.
+  const defaultTab = TABS.find((entry) => orders.some((order) => inTab(order, entry.key)))?.key ?? 'new'
+  const tab = tabOverride ?? defaultTab
 
-  const today = new Date().toDateString()
+  function setStatus(order: Order, status: OrderStatus) {
+    if (
+      status === 'cancelled' &&
+      !window.confirm(`Cancel order #${order.order_number}? The customer will not be told automatically.`)
+    ) {
+      return
+    }
+    void applyStatus(order, status)
+  }
+
+  const counts = useMemo(() => {
+    const result = { new: 0, accepted: 0, ready: 0, history: 0 }
+    for (const order of orders) {
+      if (order.status === 'new') result.new += 1
+      else if (order.status === 'accepted') result.accepted += 1
+      else if (order.status === 'ready') result.ready += 1
+      else result.history += 1
+    }
+    return result
+  }, [orders])
+
+  const today = new Date(now).toDateString()
   const todayOrders = orders.filter(
     (order) => new Date(order.created_at).toDateString() === today && order.status !== 'cancelled',
   )
   const todaySales = todayOrders.reduce((sum, order) => sum + Number(order.total), 0)
 
-  const active = orders.filter((order) => order.status !== 'completed' && order.status !== 'cancelled')
-  const visible = showAll ? orders : active
+  const visible = orders.filter((order) => inTab(order, tab))
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold">Orders</h1>
-          <p className="text-sm text-stone-600">Refreshes every 10 seconds</p>
-        </div>
-        <div className="flex rounded-xl border border-stone-300 bg-white p-0.5 text-xs font-semibold">
-          <button
-            className={`rounded-lg px-3 py-1.5 ${!showAll ? 'bg-teal-700 text-white' : 'text-stone-600'}`}
-            onClick={() => setShowAll(false)}
-          >
-            Active {active.length}
-          </button>
-          <button
-            className={`rounded-lg px-3 py-1.5 ${showAll ? 'bg-teal-700 text-white' : 'text-stone-600'}`}
-            onClick={() => setShowAll(true)}
-          >
-            All
-          </button>
-        </div>
+      <div>
+        <h1 className="text-lg font-semibold">Orders</h1>
+        <p className="text-sm text-stone-600">Updates by itself every 10 seconds</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -84,40 +96,101 @@ export default function OrdersPage() {
         </div>
       </div>
 
+      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+        <div className="flex min-w-max gap-1 rounded-xl border border-stone-300 bg-white p-0.5 text-xs font-semibold">
+          {TABS.map((entry) => {
+            const count = counts[entry.key]
+            const active = tab === entry.key
+            return (
+              <button
+                key={entry.key}
+                onClick={() => setTabOverride(entry.key)}
+                aria-pressed={active}
+                className={`flex min-h-11 items-center gap-1.5 rounded-lg px-3 ${
+                  active ? 'bg-brand-700 text-white' : 'text-stone-600'
+                }`}
+              >
+                {entry.label}
+                {count > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 text-[11px] ${
+                      active ? 'bg-white/20' : entry.key === 'new' ? 'bg-red-100 text-red-700' : 'bg-stone-100'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       {error && <Alert>{error}</Alert>}
 
-      {visible.length === 0 ? (
-        <EmptyState emoji="🧾" title={showAll ? 'No orders yet' : 'No active orders'}>
-          New orders appear here automatically.
+      {loading ? (
+        <OrdersSkeleton />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          emoji={tab === 'history' ? '📜' : '🧾'}
+          title={tab === 'new' ? 'No new orders' : tab === 'history' ? 'Nothing finished yet' : 'Nothing here'}
+        >
+          {tab === 'new'
+            ? 'New orders appear here with a chime, and the phone can stay on the counter.'
+            : 'Orders move here as you accept and finish them.'}
         </EmptyState>
       ) : (
         visible.map((order) => (
-          <OrderCard key={order.id} order={order} onStatus={setStatus} shopName={shop?.name ?? ''} />
+          <OrderCard
+            key={order.id}
+            order={order}
+            now={now}
+            onStatus={setStatus}
+            shopName={shop?.name ?? ''}
+          />
         ))
       )}
     </div>
   )
 }
 
+function timeAgo(iso: string, now: number): string {
+  const diff = Math.max(0, now - new Date(iso).getTime())
+  const minutes = Math.floor(diff / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} hr ago`
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+}
+
 function OrderCard({
   order,
+  now,
   onStatus,
   shopName,
 }: {
   order: Order
+  now: number
   onStatus: (order: Order, status: OrderStatus) => void
   shopName: string
 }) {
   const style = STATUS_STYLE[order.status]
+  const next = NEXT_STEP[order.status]
   const phone = order.customer_phone.replace(/[^0-9+]/g, '')
   const customerMessage = ownerToCustomerMessage(order, { name: shopName })
+  const finished = order.status === 'completed' || order.status === 'cancelled'
 
   return (
     <article className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-stone-900">#{order.order_number}</p>
-          <p className="text-xs text-stone-500">{formatWhen(order.created_at)}</p>
+          <p className="text-xs text-stone-500">
+            {finished
+              ? formatWhen(order.created_at)
+              : `Ordered ${timeAgo(order.created_at, now)}`}
+          </p>
         </div>
         <Badge tone={style.tone}>{style.label}</Badge>
       </div>
@@ -149,32 +222,57 @@ function OrderCard({
         {order.note && <p className="mt-1 text-stone-600">📝 {order.note}</p>}
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      {!finished && next && (
+        <Button className="mt-3 w-full" onClick={() => onStatus(order, next.status)}>
+          {next.label}
+        </Button>
+      )}
+
+      <div className={`mt-2 grid gap-2 ${finished ? 'grid-cols-2' : 'grid-cols-3'}`}>
         <a
           href={`tel:${phone}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-300 px-3 text-sm font-semibold text-stone-800"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-stone-300 text-sm font-semibold text-stone-800 active:bg-stone-100"
         >
-          📞 Call
+          <Phone size={15} aria-hidden /> Call
         </a>
         <a
           href={waLink(order.customer_phone, customerMessage)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-sm font-semibold text-emerald-800"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-sm font-semibold text-emerald-800 active:bg-emerald-100"
         >
-          💬 WhatsApp
+          <MessageCircle size={15} aria-hidden /> WhatsApp
         </a>
-        {NEXT_ACTIONS[order.status].map((action) => (
-          <Button
-            key={action.status}
-            variant={action.status === 'cancelled' ? 'secondary' : 'primary'}
-            onClick={() => onStatus(order, action.status)}
+        {!finished && (
+          <button
+            onClick={() => onStatus(order, 'cancelled')}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-stone-200 text-sm font-semibold text-red-700 active:bg-red-50"
           >
-            {action.label}
-          </Button>
-        ))}
+            <X size={15} aria-hidden /> Cancel
+          </button>
+        )}
       </div>
     </article>
+  )
+}
+
+function OrdersSkeleton() {
+  return (
+    <div className="space-y-3">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <div key={index} className="rounded-2xl border border-stone-200 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <div className="h-4 w-20 animate-pulse rounded bg-stone-200" />
+            <div className="h-5 w-16 animate-pulse rounded-full bg-stone-100" />
+          </div>
+          <div className="mt-3 space-y-2">
+            <div className="h-3.5 w-48 animate-pulse rounded bg-stone-100" />
+            <div className="h-3.5 w-40 animate-pulse rounded bg-stone-100" />
+          </div>
+          <div className="mt-3 h-11 w-full animate-pulse rounded-xl bg-stone-100" />
+        </div>
+      ))}
+    </div>
   )
 }
 

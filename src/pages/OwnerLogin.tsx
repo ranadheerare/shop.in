@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Alert, Button, Field, Input } from '../components/ui'
@@ -12,10 +13,11 @@ export default function OwnerLogin() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [pin, setPin] = useState('')
+  const [showPin, setShowPin] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (!loading && session) return <Navigate to="/app/items" replace />
+  if (!loading && session) return <Navigate to="/app/orders" replace />
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -41,7 +43,7 @@ export default function OwnerLogin() {
         refresh_token: result.refresh_token,
       })
       if (sessionError) throw sessionError
-      navigate('/app/items', { replace: true })
+      navigate('/app/orders', { replace: true })
     } catch (err) {
       setError(errorMessage(err))
       setPin('')
@@ -75,14 +77,29 @@ export default function OwnerLogin() {
         </Field>
 
         <Field label="6-digit PIN">
-          <Input
-            value={pin}
-            onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            inputMode="numeric"
-            autoComplete="current-password"
-            placeholder="••••••"
-            required
-          />
+          <div className="relative">
+            <Input
+              value={pin}
+              onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              type={showPin ? 'text' : 'password'}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              autoComplete="current-password"
+              placeholder="••••••"
+              className="pr-12 tracking-[0.4em]"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPin((value) => !value)}
+              aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+              aria-pressed={showPin}
+              className="absolute right-0 top-0 flex h-full w-11 items-center justify-center text-stone-500 active:text-stone-800"
+            >
+              {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
         </Field>
 
         {error && <Alert>{error}</Alert>}

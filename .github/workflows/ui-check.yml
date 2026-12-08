@@ -1,0 +1,49 @@
+name: ui-check
+on:
+  push:
+    branches: [arena/8227ce21-shop-in]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci || npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Build (must pass)
+        run: npm run build
+      - name: Start dev server
+        run: |
+          nohup npm run dev -- --port 5173 --strictPort > /tmp/dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5173/ > /dev/null; then echo "dev server up"; break; fi
+            sleep 1
+          done
+          curl -sf http://localhost:5173/ > /dev/null || (cat /tmp/dev.log; exit 1)
+      - name: UI checks (mocked backend)
+        run: |
+          mkdir -p ui-out/after ui-out/logs
+          node tools/ui-check.mjs --base http://localhost:5173 --out ui-out/after 2>&1 | tee ui-out/logs/ui-check.log
+      - name: After screenshots
+        if: always()
+        run: |
+          mkdir -p ui-out/after-shots ui-out/logs
+          node tools/capture.mjs --base http://localhost:5173 --out ui-out/after-shots 2>&1 | tee ui-out/logs/capture-after.log
+      - name: Before screenshots (current live site)
+        if: always()
+        run: |
+          mkdir -p ui-out/before-shots ui-out/logs
+          node tools/capture.mjs --base https://ranadheerare.github.io/shop.in --out ui-out/before-shots 2>&1 | tee ui-out/logs/capture-before.log
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-check
+          path: ui-out
+          retention-days: 14
