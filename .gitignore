@@ -31,3 +31,4 @@ dist-ssr
 # temporary diagnostic output
 .probe/
 .ui/
+ui-out/

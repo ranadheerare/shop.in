@@ -26,18 +26,18 @@ jobs:
           curl -sf http://localhost:5173/ > /dev/null || (cat /tmp/dev.log; exit 1)
       - name: UI checks (mocked backend)
         run: |
-          mkdir -p .ui/after .ui/logs
-          node tools/ui-check.mjs --base http://localhost:5173 --out .ui/after 2>&1 | tee .ui/logs/ui-check.log
+          mkdir -p ui-out/after ui-out/logs
+          node tools/ui-check.mjs --base http://localhost:5173 --out ui-out/after 2>&1 | tee ui-out/logs/ui-check.log
       - name: After screenshots
         if: always()
         run: |
-          mkdir -p .ui/after-shots .ui/logs
-          node tools/capture.mjs --base http://localhost:5173 --out .ui/after-shots 2>&1 | tee .ui/logs/capture-after.log
+          mkdir -p ui-out/after-shots ui-out/logs
+          node tools/capture.mjs --base http://localhost:5173 --out ui-out/after-shots 2>&1 | tee ui-out/logs/capture-after.log
       - name: Before screenshots (current live site)
         if: always()
         run: |
-          mkdir -p .ui/before-shots .ui/logs
-          node tools/capture.mjs --base https://ranadheerare.github.io/shop.in --out .ui/before-shots 2>&1 | tee .ui/logs/capture-before.log
+          mkdir -p ui-out/before-shots ui-out/logs
+          node tools/capture.mjs --base https://ranadheerare.github.io/shop.in --out ui-out/before-shots 2>&1 | tee ui-out/logs/capture-before.log
       - name: Upload screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
