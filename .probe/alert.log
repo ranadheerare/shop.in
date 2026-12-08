@@ -1,7 +1,11 @@
-owner-login: 401 {"error":"invalid_credentials","attempts_left":1}
-gotrue token: 500 {"code":500,"error_code":"unexpected_failure","msg":"Database error querying schema","error_id":"01a25408-016c-785c-8e0e-99471fedf9fd"}
-[browser error] Failed to load resource: the server responded with a status of 423 ()
-FAILED: page.waitForSelector: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('text=Sri Laxmi Narasimha Market') to be visible
-
+owner-login: 200 {"access_token":"eyJhbGciOiJFUzI1NiIsImtpZCI6IjNhMTg3MWIwLTk5ODItNDM0YS1iNGI5LTAzOWNiMzhiZjA0YyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL21kY3ZkdHVzdmN6eWN5eXFwbXlwLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIzMWJiMDAxNC1iOGU4LTQyNmEtOTg0ZS1hOGRmYzVhY2Q3NmQiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzk2NzA5OD
+gotrue token: 200 {"access_token":"eyJhbGciOiJFUzI1NiIsImtpZCI6IjNhMTg3MWIwLTk5ODItNDM0YS1iNGI5LTAzOWNiMzhiZjA0YyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL21kY3ZkdHVzdmN6eWN5eXFwbXlwLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIzMWJiMDAxNC1iOGU4LTQyNmEtOTg0ZS1hOGRmYzVhY2Q3NmQiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzk2NzA5OD
+owner login: OK, console rendered
+items tab shows demo items: NO
+title before order: "Sri Laxmi Narasimha Market"
+create_order: 200 {"shop":{"name":"Sri Laxmi Narasimha Market","slug":"sri-laxmi-narasimha-market-5rqt","address":null,"whatsapp_number":"
+title after order: "(1) New order · Sri Laxmi Narasimha Market"
+tab title alert: YES
+nav badge text: "1"
+order #1005 listed: YES
+title after accepting: "Sri Laxmi Narasimha Market"
