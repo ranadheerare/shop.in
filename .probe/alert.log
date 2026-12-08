@@ -1,4 +1,6 @@
-[browser error] Failed to load resource: the server responded with a status of 401 ()
+owner-login: 401 {"error":"invalid_credentials","attempts_left":1}
+gotrue token: 500 {"code":500,"error_code":"unexpected_failure","msg":"Database error querying schema","error_id":"01a25408-016c-785c-8e0e-99471fedf9fd"}
+[browser error] Failed to load resource: the server responded with a status of 423 ()
 FAILED: page.waitForSelector: Timeout 30000ms exceeded.
 Call log:
   - waiting for locator('text=Sri Laxmi Narasimha Market') to be visible
