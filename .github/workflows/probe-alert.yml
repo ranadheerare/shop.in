@@ -1,5 +1,7 @@
 name: probe-alert
-on: workflow_dispatch
+on:
+  push:
+    branches: [arena/8227ce21-shop-in]
 permissions:
   contents: write
 jobs:
