@@ -1,6 +1,6 @@
 // Temporary probe: proves the live build alerts the owner to a new order.
 import { chromium } from 'playwright'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 
 const SITE = 'https://ranadheerare.github.io/shop.in'
 const SB = 'https://mdcvdtusvczycyyqpmyp.supabase.co'
@@ -8,15 +8,19 @@ const ANON =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kY3ZkdHVzdmN6eWN5eXFwbXlwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MzAyNjgsImV4cCI6MjExMjIwNjI2OH0.fp8Uk367gOSbNp0XXA1zIriP_mcFOt4oSjeidVzbucg'
 const SLUG = 'sri-laxmi-narasimha-market-5rqt'
 
+mkdirSync('.probe', { recursive: true })
+
 const lines = []
 const say = (line) => {
   lines.push(line)
   console.log(line)
+  writeFileSync('.probe/alert.log', lines.join('\n') + '\n')
 }
 const headers = { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json' }
 
-const browser = await chromium.launch()
+let browser
 try {
+  browser = await chromium.launch()
   const page = await browser.newPage()
   page.on('console', (message) => {
     if (message.type() === 'error') say(`[browser error] ${message.text()}`)
@@ -89,6 +93,6 @@ try {
 } catch (error) {
   say(`FAILED: ${error.message}`)
 } finally {
-  await browser.close()
+  await browser?.close()
   writeFileSync('.probe/alert.log', lines.join('\n') + '\n')
 }
