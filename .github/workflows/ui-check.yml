@@ -40,29 +40,6 @@ jobs:
         run: |
           mkdir -p ui-out/before-shots ui-out/logs
           node tools/capture.mjs --base https://ranadheerare.github.io/shop.in --out ui-out/before-shots 2>&1 | tee ui-out/logs/capture-before.log
-      - name: Sync the pull request screenshots
-        if: always()
-        run: |
-          git config user.name ui-check
-          git config user.email ui-check@local
-          mkdir -p docs/ui
-          cp ui-out/before-shots/menu.png docs/ui/menu-before.png
-          cp ui-out/before-shots/owner-orders.png docs/ui/owner-orders-before.png
-          cp ui-out/before-shots/owner-items.png docs/ui/owner-items-before.png
-          cp ui-out/after/menu.png docs/ui/menu-after.png
-          cp ui-out/after/menu-cart-bar.png docs/ui/menu-cart-after.png
-          cp ui-out/after/menu-closed.png docs/ui/menu-closed-after.png
-          cp ui-out/after/checkout.png docs/ui/checkout-after.png
-          cp ui-out/after/confirmation.png docs/ui/confirmation-after.png
-          cp ui-out/after/owner-orders.png docs/ui/owner-orders-after.png
-          cp ui-out/after/owner-items.png docs/ui/owner-items-after.png
-          cp ui-out/after/owner-settings.png docs/ui/owner-settings-after.png
-          cp ui-out/after-shots/menu-desktop.png docs/ui/menu-desktop-after.png
-          cp ui-out/after/report.txt docs/ui/ui-check-report.txt
-          git add docs/ui
-          git commit -m "docs: refresh the ui screenshots [skip ci]" || true
-          git push || true
-
       - name: Upload screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
