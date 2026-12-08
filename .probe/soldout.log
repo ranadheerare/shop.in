@@ -1,5 +1,10 @@
-public items before: 21 (will toggle "Bru Instant Coffee 50 g")
-FAILED: page.waitForSelector: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('text=Sri Laxmi Narasimha Market') to be visible
-
+public items before: 2 (will toggle "Probe Dosa")
+owner login: OK
+switch label after tap: "Sold out"
+hidden from storefront: YES (public count 2 → 1)
+sold-out item visible on storefront page: NO (correct)
+restored: YES (public count back to 2)
+share button present: YES
+share href starts with wa.me: YES
+share text contains storefront link: YES
+share text preview: "*Probe Kitchen*\nBrowse our menu and place your order 👇\nhttps://ranadheerare.github.io/shop.in/#/shop/probe-kitchen-qa\n\nQA only\n\nPay cash on"
