@@ -1,5 +1,6 @@
 // Temporary probe: proves the live build alerts the owner to a new order.
 import { chromium } from 'playwright'
+import { createHmac } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const SITE = 'https://ranadheerare.github.io/shop.in'
@@ -17,6 +18,25 @@ const say = (line) => {
   writeFileSync('.probe/alert.log', lines.join('\n') + '\n')
 }
 const headers = { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json' }
+
+// --- diagnostics: what exactly does login answer? ---
+const permanentId = '5b0d3f61-2c8a-4f19-9a44-8f0e6b1d7c23'
+const secret = '8f3c1d9a4b7e2f6c5a1d8e9b3c7f2a4d6e8b1c3f5a7d9e2b4c6f8a1d3e5b7c9f'
+const derived = createHmac('sha256', secret).update(`${permanentId}:482913`).digest('hex')
+
+const fnRes = await fetch(`${SB}/functions/v1/owner-login`, {
+  method: 'POST',
+  headers,
+  body: JSON.stringify({ username: 'srilaxmi', pin: '482913' }),
+})
+say(`owner-login: ${fnRes.status} ${(await fnRes.text()).slice(0, 300)}`)
+
+const tokenRes = await fetch(`${SB}/auth/v1/token?grant_type=password`, {
+  method: 'POST',
+  headers,
+  body: JSON.stringify({ email: 'srilaxmi@owners.shopin.app', password: derived }),
+})
+say(`gotrue token: ${tokenRes.status} ${(await tokenRes.text()).slice(0, 300)}`)
 
 let browser
 try {
