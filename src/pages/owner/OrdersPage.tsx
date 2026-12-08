@@ -38,6 +38,12 @@ export default function OrdersPage() {
 
   if (loading) return <Spinner label="Loading orders…" />
 
+  const today = new Date().toDateString()
+  const todayOrders = orders.filter(
+    (order) => new Date(order.created_at).toDateString() === today && order.status !== 'cancelled',
+  )
+  const todaySales = todayOrders.reduce((sum, order) => sum + Number(order.total), 0)
+
   const active = orders.filter((order) => order.status !== 'completed' && order.status !== 'cancelled')
   const visible = showAll ? orders : active
 
@@ -61,6 +67,20 @@ export default function OrdersPage() {
           >
             All
           </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-stone-200 bg-white p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Today</p>
+          <p className="mt-1 text-xl font-semibold text-stone-900">
+            {todayOrders.length} order{todayOrders.length === 1 ? '' : 's'}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-stone-200 bg-white p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Sales</p>
+          <p className="mt-1 text-xl font-semibold text-stone-900">{money(todaySales)}</p>
+          <p className="text-[11px] text-stone-500">cash, cancelled excluded</p>
         </div>
       </div>
 

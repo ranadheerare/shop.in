@@ -50,6 +50,10 @@ export default function QrPage() {
         Send it to your customer WhatsApp groups — they can order without installing anything.
       </p>
 
+      <p className="px-1 text-center text-xs text-stone-500">
+        Tip: use your browser menu → <span className="font-semibold">Add to Home Screen</span> to open your shop like an app.
+      </p>
+
       <Alert tone="amber">
         Keep this poster visible. If you rename the shop, the QR code keeps working — the link never changes.
       </Alert>
