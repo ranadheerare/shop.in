@@ -96,16 +96,6 @@ export default function ItemsPage() {
     }
   }
 
-  async function remove(item: Item) {
-    if (!window.confirm(`Delete "${item.name}"?`)) return
-    const { error: deleteError } = await supabase.from('shop_items').delete().eq('id', item.id)
-    if (deleteError) {
-      setError(deleteError.message)
-      return
-    }
-    setItems((current) => current.filter((entry) => entry.id !== item.id))
-  }
-
   if (loading) return <Spinner label="Loading your menu…" />
 
   return (
@@ -213,16 +203,10 @@ export default function ItemsPage() {
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <button
-                        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-700"
+                        className="inline-flex min-h-9 items-center rounded-lg border border-stone-300 px-3 text-xs font-semibold text-stone-700 active:bg-stone-100"
                         onClick={() => setDraft(toDraft(item))}
                       >
                         Edit
-                      </button>
-                      <button
-                        className="rounded-lg px-2.5 py-1 text-xs font-semibold text-red-700"
-                        onClick={() => void remove(item)}
-                      >
-                        Delete
                       </button>
                     </div>
                   </div>
@@ -320,6 +304,7 @@ function ItemForm({
   const [form, setForm] = useState<Draft>(draft)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
   const cameraInput = useRef<HTMLInputElement>(null)
   const galleryInput = useRef<HTMLInputElement>(null)
@@ -371,6 +356,20 @@ function ItemForm({
     setBusy(false)
     if (saveError) {
       setError(saveError.message)
+      return
+    }
+    onSaved()
+  }
+
+  async function deleteItem() {
+    if (!form.id) return
+    if (!window.confirm(`Delete "${form.name}"? This cannot be undone.`)) return
+    setDeleting(true)
+    setError('')
+    const { error: deleteError } = await supabase.from('shop_items').delete().eq('id', form.id)
+    setDeleting(false)
+    if (deleteError) {
+      setError(deleteError.message)
       return
     }
     onSaved()
@@ -481,10 +480,21 @@ function ItemForm({
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" disabled={busy || uploading}>
+          <Button type="submit" className="flex-1" disabled={busy || uploading || deleting}>
             {busy ? 'Saving…' : 'Save item'}
           </Button>
         </div>
+
+        {form.id && (
+          <button
+            type="button"
+            onClick={() => void deleteItem()}
+            disabled={deleting}
+            className="min-h-11 w-full rounded-xl text-sm font-semibold text-red-700 disabled:opacity-50"
+          >
+            {deleting ? 'Deleting…' : 'Delete this item'}
+          </button>
+        )}
       </form>
     </Modal>
   )

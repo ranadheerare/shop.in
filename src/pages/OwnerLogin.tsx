@@ -17,7 +17,7 @@ export default function OwnerLogin() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (!loading && session) return <Navigate to="/app/items" replace />
+  if (!loading && session) return <Navigate to="/app/orders" replace />
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -43,7 +43,7 @@ export default function OwnerLogin() {
         refresh_token: result.refresh_token,
       })
       if (sessionError) throw sessionError
-      navigate('/app/items', { replace: true })
+      navigate('/app/orders', { replace: true })
     } catch (err) {
       setError(errorMessage(err))
       setPin('')
