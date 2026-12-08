@@ -35,6 +35,7 @@ export default function Storefront() {
   const [loadError, setLoadError] = useState('')
   const [cart, setCart] = useState<CartLine[]>([])
   const [view, setView] = useState<View>('menu')
+  const [query, setQuery] = useState('')
   const [placed, setPlaced] = useState<{ order: PlacedOrder; customer: Customer } | null>(null)
 
   useEffect(() => {
@@ -109,15 +110,37 @@ export default function Storefront() {
     updateCart(cart.map((line) => (line.item_id === itemId ? { ...line, quantity } : line)))
   }
 
+  // Small menus do not need a search box; long ones (a kirana list) do.
+  const showSearch = items.length > 10
+  const needle = query.trim().toLowerCase()
+
+  const filtered = useMemo(() => {
+    if (!needle) return items
+    return items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(needle) ||
+        item.category.toLowerCase().includes(needle) ||
+        (item.description ?? '').toLowerCase().includes(needle),
+    )
+  }, [items, needle])
+
+  const categories = useMemo(() => [...new Set(items.map((item) => item.category))], [items])
+
   const grouped = useMemo(() => {
     const map = new Map<string, Item[]>()
-    for (const item of items) {
+    for (const item of filtered) {
       const list = map.get(item.category) ?? []
       list.push(item)
       map.set(item.category, list)
     }
     return [...map.entries()]
-  }, [items])
+  }, [filtered])
+
+  function jumpTo(category: string) {
+    document
+      .getElementById(`cat-${category.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   if (loading) return <Spinner label="Loading menu…" />
 
@@ -205,8 +228,48 @@ export default function Storefront() {
             </div>
           )}
 
+          {showSearch && (
+            <div className="mb-3 space-y-2">
+              <Input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search the menu…"
+                aria-label="Search the menu"
+              />
+              {!needle && (
+                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                  {categories.map((category) => (
+                    <button
+                      key={category}
+                      onClick={() => jumpTo(category)}
+                      className="shrink-0 rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-semibold text-stone-700"
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {needle && filtered.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-10 text-center">
+              <p className="text-2xl">🔍</p>
+              <p className="mt-2 font-medium">Nothing matches “{query.trim()}”</p>
+              <p className="mt-1 text-sm text-stone-600">Try a shorter word, or browse the full menu.</p>
+              <Button variant="secondary" className="mt-4" onClick={() => setQuery('')}>
+                Show everything
+              </Button>
+            </div>
+          )}
+
           {grouped.map(([category, list]) => (
-            <section key={category} className="mb-5">
+            <section
+              key={category}
+              id={`cat-${category.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`}
+              className="mb-5 scroll-mt-4"
+            >
               <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
                 {category}
               </h2>
