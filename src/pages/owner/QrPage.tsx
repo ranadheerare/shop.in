@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { QrPanel } from '../../components/QrPanel'
 import { Alert, Button } from '../../components/ui'
 import { storefrontUrl } from '../../lib/config'
+import { shareMenuLink } from '../../lib/whatsapp'
 import { useShop } from '../../owner/ShopContext'
 
 export default function QrPage() {
@@ -32,9 +33,22 @@ export default function QrPage() {
         <QrPanel slug={shop.slug} shopName={shop.name} phone={shop.whatsapp_number} />
       </div>
 
+      <a
+        href={shareMenuLink(shop)}
+        target="_blank"
+        rel="noreferrer"
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-base font-semibold text-white"
+      >
+        💬 Share menu on WhatsApp
+      </a>
+
       <Button variant="secondary" className="w-full" onClick={copy}>
         {copied ? '✅ Link copied' : '🔗 Copy storefront link'}
       </Button>
+
+      <p className="px-1 text-center text-xs text-stone-500">
+        Send it to your customer WhatsApp groups — they can order without installing anything.
+      </p>
 
       <Alert tone="amber">
         Keep this poster visible. If you rename the shop, the QR code keeps working — the link never changes.

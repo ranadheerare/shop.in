@@ -88,7 +88,11 @@ export default function ItemsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold">Menu items</h1>
-          <p className="text-sm text-stone-600">{items.length} item{items.length === 1 ? '' : 's'}</p>
+          <p className="text-sm text-stone-600">
+            {items.length} item{items.length === 1 ? '' : 's'}
+            {items.filter((item) => !item.is_available).length > 0 &&
+              ` · ${items.filter((item) => !item.is_available).length} sold out`}
+          </p>
         </div>
         <Button onClick={() => setDraft({ ...EMPTY_DRAFT, category: categories[0] ?? 'General' })}>
           + Add item
@@ -112,7 +116,11 @@ export default function ItemsPage() {
                   key={item.id}
                   className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm"
                 >
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100 text-2xl">
+                  <div
+                    className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100 text-2xl ${
+                      item.is_available ? '' : 'opacity-40'
+                    }`}
+                  >
                     {item.photo_url ? (
                       <img src={item.photo_url} alt={item.name} className="h-full w-full object-cover" />
                     ) : (
@@ -123,14 +131,16 @@ export default function ItemsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-stone-900">{item.name}</p>
+                        <p className={`truncate font-semibold ${item.is_available ? 'text-stone-900' : 'text-stone-500'}`}>
+                          {item.name}
+                        </p>
                         <p className="text-sm text-stone-600">{money(item.price)}</p>
                       </div>
-                      {!item.is_available && (
-                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600">
-                          Hidden
-                        </span>
-                      )}
+                      <AvailabilitySwitch
+                        available={item.is_available}
+                        onToggle={() => void toggleAvailability(item)}
+                        name={item.name}
+                      />
                     </div>
                     {item.description && (
                       <p className="mt-1 line-clamp-2 text-xs text-stone-500">{item.description}</p>
@@ -141,12 +151,6 @@ export default function ItemsPage() {
                         onClick={() => setDraft(toDraft(item))}
                       >
                         Edit
-                      </button>
-                      <button
-                        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-700"
-                        onClick={() => void toggleAvailability(item)}
-                      >
-                        {item.is_available ? 'Hide' : 'Show'}
                       </button>
                       <button
                         className="rounded-lg px-2.5 py-1 text-xs font-semibold text-red-700"
@@ -177,6 +181,43 @@ export default function ItemsPage() {
         />
       )}
     </div>
+  )
+}
+
+/** One tap marks an item sold out (hidden from the storefront) and back. */
+function AvailabilitySwitch({
+  available,
+  onToggle,
+  name,
+}: {
+  available: boolean
+  onToggle: () => void
+  name: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={available}
+      aria-label={`${name}: ${available ? 'in stock, tap to mark sold out' : 'sold out, tap to mark in stock'}`}
+      onClick={onToggle}
+      className="flex shrink-0 items-center gap-2 rounded-xl py-1 pl-1 pr-0.5"
+    >
+      <span
+        className={`relative h-6 w-11 rounded-full transition-colors ${
+          available ? 'bg-teal-600' : 'bg-stone-300'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+            available ? 'translate-x-[22px]' : 'translate-x-0.5'
+          }`}
+        />
+      </span>
+      <span className={`text-xs font-semibold ${available ? 'text-teal-800' : 'text-stone-500'}`}>
+        {available ? 'In stock' : 'Sold out'}
+      </span>
+    </button>
   )
 }
 
