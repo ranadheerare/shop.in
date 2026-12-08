@@ -2,6 +2,8 @@ import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { Badge, Spinner } from '../components/ui'
 import { useSession } from '../lib/auth'
 import { supabase } from '../lib/supabase'
+import type { Shop } from '../lib/types'
+import { OrdersProvider, useOrders } from '../owner/OrdersContext'
 import { ShopProvider, useShop } from '../owner/ShopContext'
 import ItemsPage from './owner/ItemsPage'
 import OrdersPage from './owner/OrdersPage'
@@ -62,6 +64,16 @@ function OwnerShell() {
   }
 
   return (
+    <OrdersProvider shopId={shop.id} shopName={shop.name}>
+      <OwnerLayout shop={shop} />
+    </OrdersProvider>
+  )
+}
+
+function OwnerLayout({ shop }: { shop: Shop }) {
+  const { newCount } = useOrders()
+
+  return (
     <div className="min-h-dvh pb-20">
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
@@ -96,7 +108,14 @@ function OwnerShell() {
                 }`
               }
             >
-              <span className="text-xl">{tab.emoji}</span>
+              <span className="relative text-xl">
+                {tab.emoji}
+                {tab.to === '/app/orders' && newCount > 0 && (
+                  <span className="absolute -right-3 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[10px] font-bold leading-5 text-white">
+                    {newCount}
+                  </span>
+                )}
+              </span>
               {tab.label}
             </NavLink>
           ))}
