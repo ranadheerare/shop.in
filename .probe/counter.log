@@ -1,8 +1,0 @@
-manifest: 200 name="Shop.in — QR menu & WhatsApp orders" display=standalone start=./
-icon icons/icon-192.png: 200 image/png 9345 bytes
-icon icons/icon-512.png: 200 image/png 14656 bytes
-apple-touch-icon: 200 image/png
-order placed: 200 #1008 total 80
-owner login: OK
-wake lock API: supported; guidance banner shown: YES
-orders screen: Orders |  | Refreshes every 10 seconds |  | Active 1 | All |  | TODAY |  | 1 order |  | SALES
