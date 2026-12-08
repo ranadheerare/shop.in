@@ -65,6 +65,20 @@ Every table has RLS. Summary of what the tests below confirm:
 - Storage: photos go to the public `shop-photos` bucket, and an owner may only write inside
   their own `shop_id/` folder.
 
+## Data safety
+
+Shop data cannot be destroyed by a careless statement. Enforced in
+`supabase/migrations/0007_data_safety.sql` and documented in
+[docs/DATA-SAFETY.md](docs/DATA-SAFETY.md):
+
+- Deleting an `auth.users` row whose user still owns a shop **fails** — the cascade into
+  `shops` is gone (`ON DELETE RESTRICT`). A shop must be deleted on purpose, first.
+- A single `DELETE` statement may not remove a shop at all, nor more than one row from
+  `shop_items`, `orders`, `order_items` or `owner_accounts`. It aborts with a
+  `SAFETY GUARD` error unless the session opts in with `set local app.allow_destructive = 'on';`.
+- `pg_cron` takes a nightly snapshot of all shop data into `public.data_snapshots`
+  (01:00 IST, 30-day retention), readable only by the service role.
+
 ## Repository layout
 
 ```
@@ -80,6 +94,8 @@ supabase/
   functions/      owner-login, owner-change-pin, admin
 scripts/
   create-admin.mjs   one-time super admin creation
+docs/
+  DATA-SAFETY.md     delete rules, snapshot and restore procedure
 hosting.config.ts    the only place with a host name / base path
 .github/workflows/deploy.yml
 ```
