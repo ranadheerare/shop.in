@@ -1,0 +1,14 @@
+admin login: 200 ok
+invite_shop: 200 shop=02d7cd6d-1ae1-4651-a807-04fb56b7115c
+owner login: 200 ok
+upload image/png: 200 {"Key":"shop-photos/02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.png","Id":"d48acab8-e027-4948-85a4-453f42752122","version
+upload image/jpeg: 200 {"Key":"shop-photos/02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.jpeg","Id":"c55da378-4f8b-4d97-95d2-b2acb972d26f","versio
+upload image/webp: 200 {"Key":"shop-photos/02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.webp","Id":"295d3156-2f06-4798-b877-a491503573d4","versio
+public read 02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.png: 200 image/png
+public read 02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.jpeg: 200 image/jpeg
+public read 02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.webp: 200 image/webp
+upload into foreign folder: 400 {"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy","code":"AccessDenied"}
+delete 02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.png: 400
+delete 02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.jpeg: 400
+delete 02d7cd6d-1ae1-4651-a807-04fb56b7115c/probe.webp: 400
+PROBE_SHOP_ID:02d7cd6d-1ae1-4651-a807-04fb56b7115c
