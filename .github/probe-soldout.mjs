@@ -6,7 +6,10 @@ const SITE = 'https://ranadheerare.github.io/shop.in'
 const SB = 'https://mdcvdtusvczycyyqpmyp.supabase.co'
 const ANON =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kY3ZkdHVzdmN6eWN5eXFwbXlwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MzAyNjgsImV4cCI6MjExMjIwNjI2OH0.fp8Uk367gOSbNp0XXA1zIriP_mcFOt4oSjeidVzbucg'
-const SLUG = 'sri-laxmi-narasimha-market-5rqt'
+const SLUG = 'probe-kitchen-qa'
+const SHOP_ID = '7a000000-0000-4000-8000-0000000000bb'
+const USER = 'probekitchen'
+const PIN = '111222'
 
 mkdirSync('.probe', { recursive: true })
 const lines = []
@@ -19,7 +22,7 @@ const say = (line) => {
 const headers = { apikey: ANON, Authorization: `Bearer ${ANON}` }
 const publicItems = async () => {
   const res = await fetch(
-    `${SB}/rest/v1/shop_items?select=id,name&is_available=eq.true&order=name&limit=50`,
+    `${SB}/rest/v1/shop_items?select=id,name&shop_id=eq.${SHOP_ID}&is_available=eq.true&order=name&limit=50`,
     { headers },
   )
   return res.json()
@@ -35,10 +38,10 @@ try {
   const page = await browser.newPage()
 
   await page.goto(`${SITE}/#/login`, { waitUntil: 'domcontentloaded' })
-  await page.fill('input[placeholder="e.g. ramesh-store"]', 'srilaxmi')
-  await page.fill('input[placeholder="••••••"]', '482913')
+  await page.fill('input[placeholder="e.g. ramesh-store"]', USER)
+  await page.fill('input[placeholder="••••••"]', PIN)
   await page.click('button[type=submit]')
-  await page.waitForSelector('text=Sri Laxmi Narasimha Market', { timeout: 30_000 })
+  await page.waitForSelector('text=Probe Kitchen', { timeout: 30_000 })
   say('owner login: OK')
 
   // --- sold-out switch -----------------------------------------------------
@@ -54,7 +57,7 @@ try {
 
   const customer = await browser.newPage()
   await customer.goto(`${SITE}/#/shop/${SLUG}`, { waitUntil: 'domcontentloaded' })
-  await customer.waitForSelector('text=Staples', { timeout: 20_000 }).catch(() => {})
+  await customer.waitForSelector('text=Breakfast', { timeout: 20_000 }).catch(() => {})
   const visibleToCustomer = await customer.locator(`text=${item.name}`).count()
   say(`sold-out item visible on storefront page: ${visibleToCustomer > 0 ? 'YES (wrong)' : 'NO (correct)'}`)
 
