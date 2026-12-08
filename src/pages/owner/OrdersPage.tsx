@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Alert, Badge, Button, EmptyState, Spinner } from '../../components/ui'
-import { supabase } from '../../lib/supabase'
 import type { Order, OrderStatus } from '../../lib/types'
 import { money, ownerToCustomerMessage, waLink } from '../../lib/whatsapp'
+import { useOrders } from '../../owner/OrdersContext'
 import { useShop } from '../../owner/ShopContext'
 
 const STATUS_STYLE: Record<OrderStatus, { label: string; tone: 'blue' | 'amber' | 'green' | 'neutral' | 'red' }> = {
@@ -32,38 +32,9 @@ const NEXT_ACTIONS: Record<OrderStatus, { status: OrderStatus; label: string }[]
 
 export default function OrdersPage() {
   const { shop } = useShop()
-  const [orders, setOrders] = useState<Order[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  // Polled once, above the tabs, so a new order chimes even from another tab.
+  const { orders, loading, error, setStatus } = useOrders()
   const [showAll, setShowAll] = useState(false)
-
-  const load = useCallback(async () => {
-    if (!shop) return
-    const { data, error: loadError } = await supabase
-      .from('orders')
-      .select('*, order_items(*)')
-      .eq('shop_id', shop.id)
-      .order('created_at', { ascending: false })
-      .limit(100)
-    if (loadError) setError(loadError.message)
-    else setOrders((data as Order[]) ?? [])
-    setLoading(false)
-  }, [shop])
-
-  useEffect(() => {
-    void load()
-    const timer = window.setInterval(() => void load(), 10_000)
-    return () => window.clearInterval(timer)
-  }, [load])
-
-  async function setStatus(order: Order, status: OrderStatus) {
-    const { error: updateError } = await supabase.from('orders').update({ status }).eq('id', order.id)
-    if (updateError) {
-      setError(updateError.message)
-      return
-    }
-    setOrders((current) => current.map((entry) => (entry.id === order.id ? { ...entry, status } : entry)))
-  }
 
   if (loading) return <Spinner label="Loading orders…" />
 
