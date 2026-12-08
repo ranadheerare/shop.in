@@ -12,7 +12,14 @@ export function ToastHost({ children }: { children: ReactNode }) {
 
   const show = useCallback((message: string, tone: ToastTone = 'success') => {
     const id = Date.now() + Math.random()
-    setToasts((current) => [...current.slice(-2), { id, message, tone }])
+    setToasts((current) => {
+      // A quick run of "added" messages replaces itself instead of stacking.
+      const last = current[current.length - 1]
+      if (tone === 'success' && last?.tone === 'success') {
+        return [...current.slice(0, -1), { id, message, tone }]
+      }
+      return [...current.slice(-2), { id, message, tone }]
+    })
     window.setTimeout(
       () => setToasts((current) => current.filter((toast) => toast.id !== id)),
       tone === 'error' ? LIFETIME_MS * 2 : LIFETIME_MS,
@@ -32,7 +39,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto max-w-sm rounded-xl px-4 py-2 text-sm font-semibold shadow-lg ${
+            className={`pointer-events-none max-w-sm rounded-xl px-4 py-2 text-sm font-semibold shadow-lg ${
               toast.tone === 'error' ? 'bg-red-600 text-white' : 'bg-stone-900 text-white'
             }`}
           >

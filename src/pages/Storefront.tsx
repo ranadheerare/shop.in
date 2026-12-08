@@ -137,6 +137,8 @@ export default function Storefront() {
   }, [items, needle])
 
   const categories = useMemo(() => [...new Set(items.map((item) => item.category))], [items])
+  // Highlight the first tab immediately, before the scroll spy reports in.
+  const shownCategory = activeCategory || categories[0] || ''
 
   const grouped = useMemo(() => {
     const map = new Map<string, Item[]>()
@@ -181,7 +183,7 @@ export default function Storefront() {
 
   if (loadError || !shop) {
     return (
-      <main className="mx-auto max-w-md px-5 py-20 text-center">
+      <main className="mx-auto max-w-md sm:max-w-2xl px-5 py-20 text-center">
         <p className="text-4xl">🔍</p>
         <h1 className="mt-3 text-lg font-semibold">{loadError || 'Shop not found'}</h1>
       </main>
@@ -211,7 +213,7 @@ export default function Storefront() {
   return (
     <div className={view === 'menu' && count > 0 && acceptingOrders ? 'min-h-dvh pb-32' : 'min-h-dvh pb-10'}>
       <header className="bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 text-white">
-        <div className="mx-auto max-w-md px-4 pb-4 pt-4">
+        <div className="mx-auto max-w-md sm:max-w-2xl px-4 pb-4 pt-4">
           <div className="flex items-start gap-3">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 text-2xl ring-1 ring-white/25">
               {shop.logo_url ? (
@@ -278,7 +280,7 @@ export default function Storefront() {
       ) : (
         <>
           <div className="sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
-            <div className="mx-auto max-w-md space-y-2 px-4 py-2.5">
+            <div className="mx-auto max-w-md sm:max-w-2xl space-y-2 px-4 py-2.5">
               <div className="relative">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" aria-hidden />
                 <input
@@ -303,7 +305,7 @@ export default function Storefront() {
               {categories.length > 0 && (
                 <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
                   {categories.map((category) => {
-                    const active = !needle && activeCategory === category
+                    const active = !needle && shownCategory === category
                     return (
                       <button
                         key={category}
@@ -326,7 +328,7 @@ export default function Storefront() {
             </div>
           </div>
 
-          <main className="mx-auto max-w-md px-4 py-3">
+          <main className="mx-auto max-w-md sm:max-w-2xl px-4 py-3">
             {!acceptingOrders && (
               <div className="mb-3">
                 <Alert tone="amber">
@@ -370,7 +372,7 @@ export default function Storefront() {
                   </h2>
 
                   {photoGrid ? (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {list.map((item) => {
                         const line = cart.find((entry) => entry.item_id === item.id)
                         return (
@@ -463,7 +465,7 @@ export default function Storefront() {
 
       {view === 'menu' && count > 0 && acceptingOrders && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
-          <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+          <div className="mx-auto flex max-w-md sm:max-w-2xl items-center justify-between gap-3">
             <div className="min-w-0">
               {belowMinimum ? (
                 <>
@@ -481,9 +483,7 @@ export default function Storefront() {
                 </>
               )}
             </div>
-            <Button onClick={() => setView('cart')} disabled={belowMinimum}>
-              View cart
-            </Button>
+            <Button onClick={() => setView('cart')}>View cart</Button>
           </div>
         </div>
       )}
@@ -551,7 +551,7 @@ function MenuSkeleton() {
   return (
     <div className="min-h-dvh">
       <div className="bg-gradient-to-br from-brand-700 to-brand-900 px-4 pb-5 pt-4">
-        <div className="mx-auto flex max-w-md items-start gap-3">
+        <div className="mx-auto flex max-w-md sm:max-w-2xl items-start gap-3">
           <div className="h-14 w-14 shrink-0 animate-pulse rounded-2xl bg-white/20" />
           <div className="flex-1 space-y-2 pt-1">
             <div className="h-5 w-40 animate-pulse rounded bg-white/25" />
@@ -559,7 +559,7 @@ function MenuSkeleton() {
           </div>
         </div>
       </div>
-      <div className="mx-auto max-w-md space-y-2 px-4 py-4">
+      <div className="mx-auto max-w-md sm:max-w-2xl space-y-2 px-4 py-4">
         {Array.from({ length: 6 }).map((_, index) => (
           <div key={index} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-2.5">
             <div className="h-14 w-14 animate-pulse rounded-xl bg-stone-100" />
@@ -648,7 +648,7 @@ function CheckoutView({
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-4">
+    <main className="mx-auto max-w-md sm:max-w-2xl px-4 py-4">
       <button onClick={onBack} className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-800">
         ← Back to menu
       </button>
@@ -822,7 +822,7 @@ function Confirmation({
   const message = orderMessage(placed, customer)
 
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
+    <main className="mx-auto max-w-md sm:max-w-2xl px-4 py-10">
       <div className="text-center">
         <CheckCircle2 size={52} className="mx-auto text-emerald-600" aria-hidden />
         <h1 className="mt-3 text-xl font-bold">Order placed</h1>
