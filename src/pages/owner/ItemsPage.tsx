@@ -291,7 +291,7 @@ function ItemForm({
               )}
             </div>
             <p className="text-xs text-stone-500">
-              {uploading ? 'Compressing and uploading…' : 'Photos are resized to 800px and saved as WebP.'}
+              {uploading ? 'Compressing and uploading…' : 'Photos are resized to 800px and compressed before upload.'}
             </p>
           </div>
           <input
