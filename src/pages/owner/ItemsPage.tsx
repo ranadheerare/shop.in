@@ -34,6 +34,8 @@ export default function ItemsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [query, setQuery] = useState('')
+  const [soldOutOnly, setSoldOutOnly] = useState(false)
 
   const load = useCallback(async () => {
     if (!shop) return
@@ -55,6 +57,29 @@ export default function ItemsPage() {
   const categories = useMemo(
     () => Array.from(new Set(items.map((item) => item.category))).sort(),
     [items],
+  )
+
+  const soldOutCount = items.filter((item) => !item.is_available).length
+  const showFilters = items.length > 8
+  const needle = query.trim().toLowerCase()
+
+  const visibleItems = useMemo(
+    () =>
+      items.filter((item) => {
+        if (soldOutOnly && item.is_available) return false
+        if (!needle) return true
+        return (
+          item.name.toLowerCase().includes(needle) ||
+          item.category.toLowerCase().includes(needle) ||
+          (item.description ?? '').toLowerCase().includes(needle)
+        )
+      }),
+    [items, needle, soldOutOnly],
+  )
+
+  const visibleCategories = useMemo(
+    () => Array.from(new Set(visibleItems.map((item) => item.category))).sort(),
+    [visibleItems],
   )
 
   async function toggleAvailability(item: Item) {
@@ -99,17 +124,58 @@ export default function ItemsPage() {
         </Button>
       </div>
 
+      {showFilters && (
+        <div className="space-y-2">
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search your items…"
+            aria-label="Search your items"
+          />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSoldOutOnly((value) => !value)}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                soldOutOnly
+                  ? 'border-teal-700 bg-teal-700 text-white'
+                  : 'border-stone-300 bg-white text-stone-700'
+              }`}
+            >
+              Sold out only{soldOutCount > 0 ? ` (${soldOutCount})` : ''}
+            </button>
+            {(query || soldOutOnly) && (
+              <button
+                className="text-xs font-semibold text-stone-500 underline"
+                onClick={() => {
+                  setQuery('')
+                  setSoldOutOnly(false)
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {error && <Alert>{error}</Alert>}
+
+      {items.length > 0 && visibleItems.length === 0 && (
+        <EmptyState emoji="🔍" title="No items match">
+          Nothing here for “{query}”{soldOutOnly ? ' in sold out items' : ''}. Clear the filters to see the whole menu.
+        </EmptyState>
+      )}
 
       {items.length === 0 ? (
         <EmptyState emoji="🍽️" title="No items yet">
           Add your first dish or product. Customers see these on your QR storefront.
         </EmptyState>
       ) : (
-        categories.map((category) => (
+        visibleCategories.map((category) => (
           <section key={category} className="space-y-2">
             <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">{category}</h2>
-            {items
+            {visibleItems
               .filter((item) => item.category === category)
               .map((item) => (
                 <article
