@@ -54,8 +54,9 @@ try {
   await page.waitForSelector('text=Sri Laxmi Narasimha Market', { timeout: 30_000 })
   say('owner login: OK, console rendered')
 
-  const itemsVisible = await page.locator('text=Sona Masoori Rice 5 kg').count()
-  say(`items tab shows demo items: ${itemsVisible > 0 ? 'YES' : 'NO'}`)
+  await page.waitForSelector('text=Sona Masoori Rice 5 kg', { timeout: 20_000 })
+    .then(() => say('items tab: demo items rendered'))
+    .catch(() => say('items tab: demo items DID NOT render'))
 
   const titleBefore = await page.title()
   say(`title before order: "${titleBefore}"`)
@@ -110,6 +111,17 @@ try {
   await page.locator('button:has-text("Accept")').first().click().catch(() => {})
   await page.waitForTimeout(2500)
   say(`title after accepting: "${await page.title()}"`)
+
+  // 5. the customer view a shopkeeper will be shown
+  const customer = await browser.newPage()
+  await customer.goto(`${SITE}/#/shop/${SLUG}`, { waitUntil: 'domcontentloaded' })
+  const storefrontOk = await customer
+    .waitForSelector('text=Sona Masoori Rice 5 kg', { timeout: 20_000 })
+    .then(() => true)
+    .catch(() => false)
+  const categoryCount = await customer.locator('h2').count()
+  say(`storefront renders items: ${storefrontOk ? 'YES' : 'NO'}, category headings: ${categoryCount}`)
+  await customer.screenshot({ path: '.probe/storefront.png', fullPage: false }).catch(() => {})
 } catch (error) {
   say(`FAILED: ${error.message}`)
 } finally {
