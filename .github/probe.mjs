@@ -11,6 +11,13 @@ const anonKey = bundle.match(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true })
 await page.goto(SITE, { waitUntil: 'load' })
+await page.waitForTimeout(3000)
+console.log(
+  'home render: root',
+  await page.evaluate(() => document.getElementById('root')?.innerHTML.length ?? -1),
+  '|',
+  (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 80),
+)
 
 const result = await page.evaluate(
   async ({ url, key, email, password }) => {
