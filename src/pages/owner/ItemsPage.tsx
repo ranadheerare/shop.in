@@ -267,7 +267,7 @@ function AvailabilitySwitch({
       aria-checked={available}
       aria-label={`${name}: ${available ? 'in stock, tap to mark sold out' : 'sold out, tap to mark in stock'}`}
       onClick={onToggle}
-      className="flex shrink-0 items-center gap-2 rounded-xl py-1 pl-1 pr-0.5"
+      className="flex w-14 shrink-0 flex-col items-center gap-0.5 rounded-xl py-0.5"
     >
       <span
         className={`relative h-6 w-11 rounded-full transition-colors ${
@@ -280,7 +280,11 @@ function AvailabilitySwitch({
           }`}
         />
       </span>
-      <span className={`text-xs font-semibold ${available ? 'text-teal-800' : 'text-stone-500'}`}>
+      <span
+        className={`text-[10px] font-semibold leading-tight ${
+          available ? 'text-teal-800' : 'text-stone-500'
+        }`}
+      >
         {available ? 'In stock' : 'Sold out'}
       </span>
     </button>
