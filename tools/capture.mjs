@@ -47,8 +47,10 @@ const run = async (suffix, viewport, mobile, scale) => {
   await owner.page.waitForTimeout(6000)
   await owner.page.screenshot({ path: `${OUT}/owner-orders${suffix}.png` })
 
-  await owner.page.locator('a', { hasText: 'Items' }).click().catch(() => {})
-  await owner.page.waitForTimeout(2500)
+  // Go by route, not by nav label, so the old and new builds both land here.
+  await owner.page.goto(`${BASE}/#/app/items`, { waitUntil: 'domcontentloaded' })
+  await owner.page.waitForSelector('text=Menu items', { timeout: 20_000 }).catch(() => {})
+  await owner.page.waitForTimeout(2000)
   await owner.page.screenshot({ path: `${OUT}/owner-items${suffix}.png` })
   await owner.context.close()
   } catch (error) {
